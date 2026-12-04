@@ -3,10 +3,10 @@
    Guarda os arquivos do app pra instalar na tela inicial e abrir
    sem internet. Quando mudar qualquer arquivo (textos, desenhos,
    código), troca o número da VERSAO pra forçar a atualização.
+   As fontes ficam em fontes/, dentro do app: nada vem de fora.
    ========================================================= */
 
-const VERSAO = 'alongamento-v3';
-const FONTES = 'alongamento-fontes';
+const VERSAO = 'alongamento-v4';
 // áudios num cache à parte: não somem quando a VERSAO muda (são ~7 MB)
 const AUDIO = 'alongamento-audio-v1';
 
@@ -15,11 +15,14 @@ const ARQUIVOS = [
   './index.html',
   './css/estilo.css',
   './js/rotina.js',
+  './js/figuras.js',
   './js/app.js',
   './js/falas.js',
   './js/checkin.js',
   './js/inicio.js',
   './audio/falas.json',
+  './fontes/zen-maru-gothic-500.woff2',
+  './fontes/zen-maru-gothic-700.woff2',
   './manifest.webmanifest',
   './img/icone.svg',
   './img/icone-180.png',
@@ -79,7 +82,7 @@ self.addEventListener('activate', (evento) => {
   evento.waitUntil(
     caches.keys()
       .then((chaves) => Promise.all(
-        chaves.filter((c) => c !== VERSAO && c !== FONTES && c !== AUDIO).map((c) => caches.delete(c))
+        chaves.filter((c) => c !== VERSAO && c !== AUDIO).map((c) => caches.delete(c))
       ))
       .then(() => self.clients.claim())
   );
@@ -116,21 +119,6 @@ self.addEventListener('fetch', (evento) => {
           }
           return resposta;
         }).catch(() => (pedido.mode === 'navigate' ? caches.match('./index.html') : Response.error()));
-      })
-    );
-    return;
-  }
-
-  // Google Fonts: usa o que já tem e atualiza por trás
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    evento.respondWith(
-      caches.open(FONTES).then(async (cache) => {
-        const guardado = await cache.match(pedido);
-        const daRede = fetch(pedido).then((resposta) => {
-          if (resposta.ok || resposta.type === 'opaque') cache.put(pedido, resposta.clone());
-          return resposta;
-        }).catch(() => guardado || Response.error());
-        return guardado || daRede;
       })
     );
   }
