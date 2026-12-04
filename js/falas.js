@@ -203,6 +203,9 @@ const Fala = {
 
   ocupado() { return !!(this.atual && this.atual.ativo); },
 
+  // segundos já falados da fala atual (0 se não tem nenhuma tocando)
+  decorrido() { return this.atual && this.atual.ativo ? this.atual.decorrido : 0; },
+
   /* toca uma fala pelo id do falas.json
      opcoes: tipo ('fala'|'extra'|'deixa'), aoAcabar, legenda (padrão true), forcar (toca mesmo em "sem voz")
      devolve o item tocando, ou null se não tocou */
@@ -447,7 +450,13 @@ const Baixar = {
   async tudo(aoAvancar) {
     if (this.rodando || !this.disponivel()) return false;
     this.rodando = true;
-    const cache = await caches.open(CACHE_AUDIO);
+    let cache;
+    try {
+      cache = await caches.open(CACHE_AUDIO);
+    } catch (e) { // navegador que não deixa guardar (aba anônima, página embutida)
+      this.rodando = false;
+      return false;
+    }
     const ids = this.ids();
     const fila = ids.slice();
     let feitos = 0;
