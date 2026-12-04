@@ -15,10 +15,11 @@ Na primeira vez aparece a tela "Sinais normais", que não volta mais. Dá pra re
 
 ## Telas
 
-- **Início:** três rotas (Completa, Curta, Um segmento) e a lista dos sete segmentos. A duração mostrada é calculada a partir dos dados da rotina e do ritmo de respiração escolhido nos Ajustes.
+- **Início:** a figura deitada com os sete segmentos coloridos, as rotas Completa e Curta, a lista dos sete segmentos (Um segmento) e o botão de Ajustes no canto. A duração mostrada é calculada a partir dos dados da rotina e do ritmo de respiração escolhido nos Ajustes. Se uma sessão ficou pela metade nas últimas 12 horas, aparece o cartão **Continuar de onde parou** (o X do cartão esquece essa sessão).
 - **Antes de começar:** na Completa e na Curta: o que vai precisar e quanto tempo leva (a mesma duração da tela inicial). A toalha só aparece na Completa.
 - **Check-in:** "Quão tenso você tá agora?", de 0 a 10, antes de qualquer rota e depois do Ficar. Depois mostra "antes 7 → agora 3". Fica guardado no aparelho; os 5 últimos aparecem discretos no início.
-- **Sessão:** nome e cor do segmento, nome do exercício, a ilustração num card branco com o anel de respiração em volta (cresce no entra, encolhe no solta, para na espera), a palavra da fase embaixo, o contador, o "como", a legenda da fala e os controles. Tocar na imagem abre em tela cheia. "Ficou forte" fica sempre visível.
+- **Sessão:** no topo, o X de sair, o segmento, "2 de 5" e "faltam 41 min"; na beirada esquerda, a coluna com o caminho da rota. No meio, o nome do exercício e a ilustração numa prancha branca com a aura de respiração em volta (cresce no entra, encolhe no solta, para na espera) e uma linha que contorna a prancha conforme o exercício avança. Embaixo, a palavra da fase, o contador, o "como", a legenda da fala e os controles com ícone. Nas falas de abertura de cada segmento aparece a figura deitada com o segmento aceso. Tocar na imagem abre em tela cheia. "Ficou forte" fica sempre visível.
+- **Sair da sessão:** o X e o voltar do aparelho abrem "Parar por aqui?", com "voltar pra sessão" ou "parar". A sessão pausa enquanto a pergunta tá aberta. Os Ajustes também abrem no meio da sessão: ela pausa e volta sozinha quando fecha.
 - **Feedback:** opcional, depois do check-in final. Doze perguntas curtas e uma tela com o resumo, pra mandar pelo WhatsApp ou copiar. Nada é enviado sozinho.
 - **Aterrar:** abre pelo "ficou forte". Pausa tudo, um minuto de guia só de expiração, depois "voltar". "Encerrar" fica visível desde o começo.
 - **Ficar:** a tela escurece aos poucos, sem contador. Um toque acende e mostra "continuar" ou "encerrar". No fim da rota toca um acorde e aparece "Pronto".
@@ -44,17 +45,19 @@ Pra trocar uma fala: salva o mp3 novo com o mesmo nome e atualiza `texto` e `dur
 
 | Arquivo | O que é |
 | --- | --- |
-| `index.html` | A página única com as cinco telas e a folha de ajustes. |
-| `css/estilo.css` | Visual: cores por segmento, tipografia, telas. |
+| `index.html` | A página única com todas as telas, a folha de ajustes e a de "Parar por aqui?". |
+| `css/estilo.css` | Visual: cores por segmento, tipografia, telas, celular deitado. |
 | `js/rotina.js` | **Só dados:** segmentos, exercícios, textos, tempos, rota curta. É aqui que você edita a rotina. |
 | `js/app.js` | A lógica: relógio, guia, contadores, som, voz do aparelho, aterrar, ficar, PWA. |
 | `js/falas.js` | A voz gravada: tocador, legenda, pré-carregamento e "Baixar todos os áudios". |
 | `js/checkin.js` | Antes de começar, check-in de tensão, histórico e feedback. |
+| `js/figuras.js` | Os desenhos do próprio app: ícones dos botões e a figura deitada com os sete segmentos. |
 | `js/inicio.js` | Liga o app depois que todos os arquivos carregaram. |
 | `audio/` | As falas gravadas (`<id>.mp3`) e o `falas.json`. |
 | `img/<id>.webp` | Ilustração nova do exercício. Se não existir, o app usa o `.svg`. |
 | `img/<id>.svg` | Ilustração antiga, nomeada pelo id do exercício. |
 | `img/icone*` | Ícone do app. |
+| `fontes/` | A fonte Zen Maru Gothic (500 e 700) e a licença dela (`OFL.txt`). |
 | `manifest.webmanifest` | Nome, cores e ícones pra instalar na tela inicial. |
 | `sw.js` | Service worker: guarda os arquivos pra funcionar offline. |
 
@@ -116,5 +119,7 @@ No app do GitHub ou no site: abre o arquivo, toca no lápis, edita, e faz o comm
 - **Som:** gerado pela Web Audio API, sem arquivos. No iPhone o som só começa depois de um toque, por isso tudo nasce quando você toca numa rota.
 - **Voz:** por padrão, a voz gravada. No iPhone o áudio só toca sozinho depois de um toque: o primeiro toque em qualquer lugar do app destrava. O iPhone também ignora o volume da voz do app (vale o botão do aparelho); os Ajustes avisam quando é o caso. A voz do aparelho (Web Speech API) é a reserva; se não houver voz em português, o app avisa. No Android, instalar "Google Text-to-speech" com o pacote de português resolve.
 - **Tela ligada:** usa a Wake Lock API. Funciona no Chrome e no Safari a partir do iOS 16.4. Onde não funciona, aumenta o tempo de bloqueio do aparelho antes da sessão.
-- **Fontes:** Fraunces e Hanken Grotesk, do Google Fonts, o único recurso de fora. Depois da primeira visita ficam em cache pra uso offline.
+- **Fonte:** Zen Maru Gothic, guardada em `fontes/`. O app não busca nada fora dele, então abre igual sem internet desde a primeira instalação.
+- **Aparelho deitado:** com o celular ou o tablet na horizontal, a prancha fica de um lado e o texto e os botões do outro. O app instalado gira junto com o aparelho.
+- **Continuar depois:** o ponto onde a sessão parou fica guardado só no aparelho, por 12 horas.
 - **Movimento:** com "reduzir movimento" ligado no aparelho, as transições somem e o Ficar escurece mais rápido. O guia de respiração continua, porque é a função do app.
