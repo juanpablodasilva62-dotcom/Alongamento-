@@ -2,8 +2,9 @@
    Alongamento — checkin.js
    O caminho em volta da sessão:
 
-     Antes de começar (só Completa) → check-in "antes" → sessão
+     Antes de começar (Completa e Curta) → check-in "antes" → sessão
      → check-in "depois" → antes 7 → agora 3 → convite pro feedback
+     Continuar de onde parou pula direto pra sessão.
 
      Historico  os check-ins guardados no aparelho; os 5 últimos no início
      Fluxo      a ordem das telas
@@ -24,6 +25,23 @@ function nomeDaRota(tipo, segmentoId) {
   const seg = Rota.segmentoPorId(segmentoId);
   return seg ? seg.nome : 'Um segmento';
 }
+
+/* a régua de 0 a 10: o antes é o ponto vazado, o depois é o cheio.
+   Serve pro histórico (pequena) e pra tela do resultado (grande). */
+function regua(antes, depois, opcoes) {
+  const o = Object.assign({ largura: 96, altura: 18, raio: 4.5 }, opcoes);
+  const margem = o.raio + 2.5;
+  const y = o.altura / 2;
+  const x = (valor) => (margem + (o.largura - 2 * margem) * (valor / 10)).toFixed(1);
+  let s = `<svg class="regua" viewBox="0 0 ${o.largura} ${o.altura}" aria-hidden="true" focusable="false">` +
+    `<path class="regua-trilho" d="M${margem} ${y}H${o.largura - margem}"/>`;
+  if (antes !== null && depois !== null) s += `<path class="regua-caminho" d="M${x(antes)} ${y}H${x(depois)}"/>`;
+  if (antes !== null) s += `<circle class="regua-antes" cx="${x(antes)}" cy="${y}" r="${o.raio}"/>`;
+  if (depois !== null) s += `<circle class="regua-depois" cx="${x(depois)}" cy="${y}" r="${o.raio + 1}"/>`;
+  return `${s}</svg>`;
+}
+
+const numeroOuNulo = (v) => (typeof v === 'number' && v >= 0 && v <= 10 ? v : null);
 
 /* ---------- histórico ---------- */
 
@@ -55,11 +73,16 @@ const Historico = {
       const li = document.createElement('li');
       const quando = document.createElement('span');
       quando.className = 'historico-quando';
-      quando.textContent = `${dataCurta(r.data)} · ${r.rota}`;
+      const dia = document.createElement('b');
+      dia.textContent = dataCurta(r.data);
+      quando.append(dia, document.createTextNode(r.rota));
+      const desenho = document.createElement('span');
+      desenho.innerHTML = regua(numeroOuNulo(r.antes), numeroOuNulo(r.depois));
       const valores = document.createElement('span');
       valores.className = 'historico-valores';
-      valores.textContent = `${ouTraco(r.antes)} → ${ouTraco(r.depois)}`;
-      li.append(quando, valores);
+      valores.setAttribute('aria-label', `antes ${ouTraco(r.antes)}, depois ${ouTraco(r.depois)}`);
+      valores.innerHTML = `${ouTraco(numeroOuNulo(r.antes))}${Icones.svg('seta')}${ouTraco(numeroOuNulo(r.depois))}`;
+      li.append(quando, desenho, valores);
       ol.appendChild(li);
     });
   }
@@ -84,9 +107,19 @@ const Fluxo = {
     if (tipo === 'completa' || tipo === 'curta') {
       // a toalha só entra na Completa (é usada no Torácico)
       const minutos = Math.max(1, Math.round(Rota.montar(tipo).duracao / 60));
-      const toalha = tipo === 'completa' ? 'uma toalha enrolada, ' : '';
-      $('antes-texto').textContent = `Você vai precisar de um tapete ou colchonete, ${toalha}` +
-        `uns ${minutos} minutos e o celular apoiado onde dê pra ver deitado.`;
+      const itens = [['tapete', 'um tapete ou colchonete']];
+      if (tipo === 'completa') itens.push(['toalha', 'uma toalha enrolada']);
+      itens.push(['relogio', `uns ${minutos} minutos`], ['celular', 'o celular apoiado onde dê pra ver deitado']);
+      const lista = $('antes-lista');
+      lista.innerHTML = '';
+      itens.forEach(([icone, texto]) => {
+        const li = document.createElement('li');
+        li.innerHTML = Icones.svg(icone);
+        const frase = document.createElement('span');
+        frase.textContent = texto;
+        li.appendChild(frase);
+        lista.appendChild(li);
+      });
       Telas.mostrar('tela-antes');
     } else {
       Checkin.perguntar('antes');
@@ -95,6 +128,24 @@ const Fluxo = {
 
   comecar() {
     Sessao.iniciar(this.pendente.tipo, this.pendente.segmentoId);
+  },
+
+  // continuar de onde parou: sem "antes de começar" nem check-in de novo;
+  // o registro (com o "antes" já respondido) é o mesmo da sessão interrompida
+  continuar() {
+    const guardada = Retomar.ler();
+    if (!guardada) { UIInicio.mostrarRetomar(); return; }
+    Fala.parar();
+    this.pendente = { tipo: guardada.tipo, segmentoId: guardada.segmentoId || null };
+    const r = guardada.registro;
+    this.registro = r && r.id ? r : {
+      id: Date.now().toString(36),
+      data: new Date().toISOString(),
+      rota: nomeDaRota(guardada.tipo, guardada.segmentoId),
+      antes: null,
+      depois: null
+    };
+    Sessao.iniciar(guardada.tipo, guardada.segmentoId, guardada.chave);
   },
 
   // check-in final: sempre que a rota chegou ao fim; se encerrou antes, só se respondeu o de antes
@@ -123,6 +174,7 @@ const Fluxo = {
     this.registro = null;
     this.pendente = null;
     Historico.mostrar();
+    UIInicio.mostrarRetomar();
     Telas.mostrar('tela-inicio');
   }
 };
@@ -177,10 +229,13 @@ const Resultado = {
     if (r.antes !== null) {
       const seta = document.createElement('span');
       seta.className = 'resultado-seta';
-      seta.textContent = '→';
+      seta.setAttribute('aria-hidden', 'true');
+      seta.innerHTML = Icones.svg('seta');
       caixa.append(par('antes', r.antes), seta);
     }
     caixa.append(par('agora', r.depois));
+    $('resultado-regua').innerHTML = regua(numeroOuNulo(r.antes), numeroOuNulo(r.depois), { largura: 300, altura: 26, raio: 7 }) +
+      '<p class="regua-pontas"><span>0</span><span>10</span></p>';
     Telas.mostrar('tela-resultado');
   }
 };
@@ -246,13 +301,13 @@ const Feedback = {
     this.i = 0;
     const miolo = el('div', 'tela-miolo');
     miolo.append(
-      el('p', 'rotulo', 'Antes de ir'),
-      el('h1', 'titulo-grande', 'Me ajuda a melhorar o app?'),
+      el('p', 'sobre', 'Antes de ir'),
+      el('h1', 'titulo', 'Me ajuda a melhorar o app?'),
       el('p', 'texto-grande', 'Leva uns 2 minutos.')
     );
     const pe = el('footer', 'tela-pe pe-coluna');
     pe.append(
-      botao('btn btn-contorno btn-largo', 'Responder', () => this.pergunta(0)),
+      botao('btn btn-cheio btn-largo', 'Responder', () => this.pergunta(0)),
       botao('btn btn-texto', 'Agora não', () => Fluxo.voltarAoInicio())
     );
     this.mostrar(miolo, pe);
@@ -267,7 +322,7 @@ const Feedback = {
     barra.appendChild(cheia);
     const linha = el('div', 'fb-topo-linha');
     linha.append(
-      el('span', 'rotulo', `${i + 1} de ${PERGUNTAS.length}`),
+      el('span', 'sobre', `${i + 1} de ${PERGUNTAS.length}`),
       botao('btn btn-texto fb-pular', 'Pular', () => this.responder(PERGUNTAS[i].chave, null))
     );
     topo.append(barra, linha);
@@ -291,7 +346,7 @@ const Feedback = {
       miolo.append(escala, pontas);
     } else if (p.tipo === 'opcoes') {
       const opcoes = el('div', 'fb-opcoes');
-      p.opcoes.forEach((o) => opcoes.appendChild(botao('btn btn-contorno btn-largo', o, () => {
+      p.opcoes.forEach((o) => opcoes.appendChild(botao('btn btn-largo fb-opcao', o, () => {
         if (p.detalhe && p.detalhe.includes(o)) { this.r[p.chave] = o; this.detalhe(i); }
         else this.responder(p.chave, o);
       })));
@@ -302,7 +357,7 @@ const Feedback = {
       if (nome) { campo.type = 'text'; campo.autocomplete = 'name'; campo.placeholder = 'opcional'; }
       else { campo.rows = 4; campo.placeholder = 'opcional'; }
       campo.setAttribute('aria-label', p.texto);
-      const seguir = botao('btn btn-contorno btn-largo', nome ? 'Concluir' : 'Próxima', () => this.responder(p.chave, campo.value.trim()));
+      const seguir = botao('btn btn-cheio btn-largo', nome ? 'Concluir' : 'Próxima', () => this.responder(p.chave, campo.value.trim()));
       miolo.append(campo, seguir);
     }
     this.mostrar(this.topo(i), miolo);
@@ -322,7 +377,7 @@ const Feedback = {
       el('label', 'fb-rotulo-campo', 'Se quiser, conta o que foi'),
       campo,
       el('p', 'fb-cuidado', 'Se isso continuar, vale conversar com alguém de confiança ou com um profissional.'),
-      botao('btn btn-contorno btn-largo', 'Próxima', () => {
+      botao('btn btn-cheio btn-largo', 'Próxima', () => {
         this.r[`${p.chave}Detalhe`] = campo.value.trim();
         this.pergunta(i + 1);
       })
@@ -362,15 +417,15 @@ const Feedback = {
   final() {
     const texto = this.mensagem();
     const miolo = el('div', 'tela-miolo fb-miolo');
-    const zap = el('a', 'btn btn-contorno btn-largo', 'Mandar pro Juan pelo WhatsApp');
+    const zap = el('a', 'btn btn-cheio btn-largo', 'Mandar pro Juan pelo WhatsApp');
     zap.href = `https://wa.me/?text=${encodeURIComponent(texto)}`;
     zap.target = '_blank';
     zap.rel = 'noopener';
-    const copiar = botao('btn btn-texto', 'Copiar respostas', () => this.copiar(texto, copiar));
+    const copiar = botao('btn btn-tom btn-largo', 'Copiar respostas', () => this.copiar(texto, copiar));
     const acoes = el('div', 'pe-coluna');
     acoes.append(zap, copiar);
     miolo.append(
-      el('p', 'rotulo', 'Obrigado'),
+      el('p', 'sobre', 'Obrigado'),
       el('p', 'fb-nota', 'Suas respostas ficaram assim. Nada foi enviado: você escolhe se manda.'),
       el('pre', 'fb-resumo', texto),
       acoes

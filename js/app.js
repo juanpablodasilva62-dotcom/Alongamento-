@@ -10,12 +10,14 @@
      5. início e folha de ajustes
      6. som (Web Audio)
      7. voz (Web Speech)
-     8. guia, ilustração e ponto ocular
-     9. motor da sessão (relógio, contadores, eventos)
+     8. guia (aura e volta), ilustração e ponto ocular
+     9. motor da sessão (relógio, contadores, eventos),
+        a coluna, continuar depois e a folha de sair
     10. aterrar
     11. ficar
-    12. wake lock e PWA
+    12. wake lock, botão de voltar do aparelho e PWA
     13. arranque
+   Os desenhos do app (ícones e figura deitada) ficam em figuras.js.
    ========================================================= */
 'use strict';
 
@@ -42,6 +44,22 @@ function guardar(chave, valor) {
 function ler(chave) {
   try { return localStorage.getItem(chave); } catch (e) { return null; }
 }
+
+function apagar(chave) {
+  try { localStorage.removeItem(chave); } catch (e) { /* sem armazenamento: nada pra apagar */ }
+}
+
+// aviso curto que aparece embaixo e some sozinho
+const AvisoFlutuante = {
+  id: 0,
+  mostrar(texto, ms) {
+    const el = $('aviso-flutuante');
+    el.textContent = texto;
+    el.hidden = false;
+    clearTimeout(this.id);
+    this.id = setTimeout(() => { el.hidden = true; }, ms || 2200);
+  }
+};
 
 /* ---------- 2. ajustes ---------- */
 
@@ -111,6 +129,7 @@ const Telas = {
     });
     this.atual = id;
     window.scrollTo(0, 0);
+    Voltar.aoTrocarTela(id);
   }
 };
 
@@ -149,9 +168,8 @@ const Rota = {
   montar(tipo, segmentoId) {
     let passos = [];
     if (tipo === 'completa') {
-      if (Falas.tem('abertura')) {
-        passos.push(this.passoFala({ id: 'abertura', nome: 'Abertura', partes: '', cor: R.chegar.cor }, 'abertura', 'Abertura', ''));
-      }
+      // a abertura faz parte do Chegar: mesma cor e mesmo trecho da coluna
+      if (Falas.tem('abertura')) passos.push(this.passoFala(R.chegar, 'abertura', 'Abertura', ''));
       passos = passos.concat(this.passosDoSegmento(R.chegar, true));
       R.segmentos.forEach((s) => { passos = passos.concat(this.passosDoSegmento(s, true)); });
       passos = passos.concat(this.passosDoSegmento(R.ficar, false));
@@ -173,7 +191,39 @@ const Rota = {
       passos = passos.concat(this.passosDoSegmento(R.ficar, false));
     }
     const duracao = passos.reduce((total, p) => total + this.duracaoPasso(p), 0);
-    return { tipo, segmentoId: segmentoId || null, passos, duracao };
+    return { tipo, segmentoId: segmentoId || null, passos, duracao, partes: this.agrupar(passos) };
+  },
+
+  /* as partes da coluna: passos seguidos do mesmo segmento.
+     Cada passo fica sabendo de que parte é (passo.parte) e, se for exercício,
+     qual a posição dele (passo.numero de passo.de): dentro do segmento,
+     ou na rota inteira quando é a Curta. */
+  agrupar(passos) {
+    const partes = [];
+    passos.forEach((p, i) => {
+      let ultima = partes[partes.length - 1];
+      if (!ultima || ultima.segmento.id !== p.segmento.id) {
+        ultima = { segmento: p.segmento, primeiro: i, ultimo: i, exercicios: 0 };
+        partes.push(ultima);
+      }
+      ultima.ultimo = i;
+      p.parte = partes.length - 1;
+      if (p.tipo === 'exercicio') p.numero = ++ultima.exercicios;
+    });
+    const exerciciosDaRota = passos.filter((p) => p.tipo === 'exercicio');
+    const umPorParte = partes.every((parte) => parte.exercicios <= 2);
+    exerciciosDaRota.forEach((p, i) => {
+      if (umPorParte) { p.numero = i + 1; p.de = exerciciosDaRota.length; }
+      else p.de = partes[p.parte].exercicios;
+    });
+    return partes;
+  },
+
+  // um nome pro passo que não muda se a rota mudar (pra continuar depois de onde parou)
+  chavePasso(passo) {
+    return passo.tipo === 'fala'
+      ? `fala:${passo.segmento.id}:${passo.falaId || ''}`
+      : `ex:${passo.segmento.id}:${passo.exercicio.id}`;
   },
 
   // fala de um passo de fala: o áudio + 1 s; sem áudio, a duração antiga da intro
@@ -214,13 +264,9 @@ const UIInicio = {
       const li = document.createElement('li');
       const botao = document.createElement('button');
       botao.type = 'button';
-      botao.className = 'segmento';
+      botao.className = 'segmento cor';
       botao.dataset.segmento = seg.id;
-      botao.style.setProperty('--cor-seg', seg.cor);
-
-      const ponto = document.createElement('span');
-      ponto.className = 'ponto-seg';
-      ponto.setAttribute('aria-hidden', 'true');
+      botao.style.setProperty('--seg', seg.cor);
 
       const texto = document.createElement('span');
       const nome = document.createElement('span');
@@ -235,15 +281,31 @@ const UIInicio = {
       duracao.className = 'segmento-duracao';
       duracao.dataset.duracaoSegmento = seg.id;
 
-      botao.append(ponto, texto, duracao);
+      const seta = document.createElement('span');
+      seta.setAttribute('aria-hidden', 'true');
+      seta.innerHTML = Icones.svg('avancar');
+
+      botao.append(texto, duracao, seta);
       botao.addEventListener('click', () => Fluxo.iniciarRota('segmento', seg.id));
       li.appendChild(botao);
       lista.appendChild(li);
     });
 
+    // a figura deitada: os segmentos acendem de cima pra baixo, uma vez, ao abrir
+    const figura = $('inicio-figura');
+    figura.innerHTML = Corpo.svg();
+    if (!reduzMovimento) {
+      figura.classList.add('entrando');
+      setTimeout(() => figura.classList.remove('entrando'), 1400);
+    }
+
     document.querySelectorAll('.rota[data-rota]').forEach((botao) => {
       botao.addEventListener('click', () => Fluxo.iniciarRota(botao.dataset.rota));
     });
+
+    $('btn-retomar').addEventListener('click', () => Fluxo.continuar());
+    $('btn-retomar-x').addEventListener('click', () => { Retomar.limpar(); this.mostrarRetomar(); });
+    this.mostrarRetomar();
 
     $('btn-ajustes').addEventListener('click', () => UIAjustes.abrir());
     $('btn-ouvir-sinais').addEventListener('click', () => {
@@ -260,6 +322,22 @@ const UIInicio = {
 
     this.atualizarDuracoes();
     Ajustes.aoMudar(() => this.atualizarDuracoes());
+  },
+
+  // o cartão "Continuar de onde parou", com a cor do segmento em que a pessoa estava
+  mostrarRetomar() {
+    const guardada = Retomar.ler();
+    const caixa = $('retomar');
+    caixa.hidden = !guardada;
+    if (!guardada) return;
+    const seg = Rota.segmentoPorId(guardada.onde.segmentoId);
+    caixa.style.setProperty('--seg', seg ? seg.cor : 'var(--cor-neutra)');
+    const lugar = guardada.onde.passo && guardada.onde.passo !== guardada.onde.segmento
+      ? `${guardada.onde.segmento}, ${guardada.onde.passo}`
+      : guardada.onde.segmento;
+    $('retomar-onde').textContent = guardada.onde.rota === guardada.onde.segmento
+      ? lugar
+      : `${guardada.onde.rota}: ${lugar}`;
   },
 
   atualizarDuracoes() {
@@ -334,25 +412,44 @@ const UIAjustes = {
       Telas.mostrar('tela-sinais');
     });
     $('aj-fechar').addEventListener('click', () => this.fechar());
-    fundo.addEventListener('click', () => this.fechar());
+    $('aj-fechar-x').addEventListener('click', () => this.fechar());
+    $('btn-ajustes-sessao').addEventListener('click', () => this.abrir());
+    // o fundo escuro fecha a folha que estiver aberta
+    fundo.addEventListener('click', () => {
+      if (Saida.aberta) Saida.continuar();
+      else this.fechar();
+    });
 
     this.refletir();
   },
 
+  // no meio da sessão a folha pausa tudo; ao fechar, volta a tocar se estava tocando
   abrir() {
+    if (this.aberta) return;
+    this.voltaATocar = Sessao.ativa && !Sessao.pausado;
+    if (Sessao.ativa) Sessao.pausar();
+    $('aj-rever-sinais').hidden = Sessao.ativa;
     this.refletir();
     this.estadoBaixar();
+    $('folha-ajustes').scrollTop = 0;
     $('folha-ajustes').classList.add('aberta');
     $('folha-ajustes').setAttribute('aria-hidden', 'false');
     $('folha-fundo').classList.add('aberta');
     this.aberta = true;
+    Voltar.entrar();
   },
 
   fechar() {
+    if (!this.aberta) return;
     $('folha-ajustes').classList.remove('aberta');
     $('folha-ajustes').setAttribute('aria-hidden', 'true');
     $('folha-fundo').classList.remove('aberta');
     this.aberta = false;
+    if (Sessao.ativa) {
+      Sessao.recalcular(); // o ritmo ou a voz podem ter mudado
+      if (this.voltaATocar) Sessao.retomar();
+    }
+    this.voltaATocar = false;
   },
 
   // escreve os valores atuais nos controles
@@ -624,23 +721,65 @@ Ajustes.aoMudar((chave) => { if (chave === 'modoVoz' || chave === 'vozNome') Voz
 
 const DEIXAS = { entra: 'entra', sai: 'solta', pausa: 'espera' };
 
-// o anel em volta do card: cresce no "entra", encolhe no "solta", para na "espera".
-// s vem do Motor, de 0,62 (vazio) a 1 (cheio)
+/* a aura em volta da prancha: cresce no "entra", encolhe no "solta", para na "espera".
+   s vem do Motor, de 0,62 (vazio) a 1 (cheio).
+   a volta: a linha que contorna a prancha conforme o exercício avança (0 a 1) */
 const Guia = {
   ultimaEscala: -1,
-  crescimento: 0.07, // quanto o anel cresce além do card no fim do "entra"
+  ultimaVolta: -1,
+  contorno: 0,       // comprimento da volta, em px
+  vazio: 1.035,      // tamanho da aura sem ar
+  crescimento: 0.14, // quanto ela cresce até o fim do "entra"
 
   escala(s) {
     if (Math.abs(s - this.ultimaEscala) < 0.0005) return;
     this.ultimaEscala = s;
-    const anel = 1 + this.crescimento * limitar((s - 0.62) / 0.38, 0, 1);
-    $('anel-resp').style.transform = `scale(${anel.toFixed(4)})`;
+    const aura = this.vazio + this.crescimento * limitar((s - 0.62) / 0.38, 0, 1);
+    $('aura').style.transform = `scale(${aura.toFixed(4)})`;
+  },
+
+  volta(p) {
+    p = limitar(p || 0, 0, 1);
+    if (Math.abs(p - this.ultimaVolta) < 0.0008) return;
+    this.ultimaVolta = p;
+    const linha = $('volta');
+    // sem a medida do contorno (prancha escondida ou navegador antigo) a linha não aparece
+    if (!this.contorno || p <= 0) { linha.style.opacity = '0'; return; }
+    linha.style.strokeDashoffset = (this.contorno * (1 - p)).toFixed(2);
+    linha.style.opacity = '1';
+  },
+
+  // o contorno acompanha o tamanho da prancha
+  medir() {
+    const prancha = $('card');
+    const lado = prancha.clientWidth;
+    if (!lado) return;
+    const raio = parseFloat(getComputedStyle(prancha).borderTopLeftRadius) || 28;
+    const linha = $('volta');
+    linha.setAttribute('x', '1.5');
+    linha.setAttribute('y', '1.5');
+    linha.setAttribute('width', String(Math.max(0, lado - 3)));
+    linha.setAttribute('height', String(Math.max(0, lado - 3)));
+    linha.setAttribute('rx', String(Math.max(0, raio - 1.5)));
+    try {
+      this.contorno = linha.getTotalLength();
+      linha.style.strokeDasharray = String(this.contorno);
+    } catch (e) { this.contorno = 0; }
+    const p = this.ultimaVolta;
+    this.ultimaVolta = -1;
+    this.volta(p);
   },
 
   zerar() {
     this.ultimaEscala = -1;
+    this.ultimaVolta = -1;
   }
 };
+
+aoIniciar.push(() => {
+  if ('ResizeObserver' in window) new ResizeObserver(() => Guia.medir()).observe($('card'));
+  else window.addEventListener('resize', () => Guia.medir());
+});
 
 // img/<id>.webp se existir; se não, o img/<id>.svg de antes (com a cor do segmento)
 const Ilustracao = {
@@ -654,7 +793,9 @@ const Ilustracao = {
       this.webps.set(id, new Promise((resolver) => {
         const img = new Image();
         img.onload = () => resolver(img.naturalWidth > 0);
-        img.onerror = () => { this.webps.delete(id); resolver(false); }; // tenta de novo na próxima vez
+        // sem internet pode ser só falha de rede: tenta de novo na próxima vez.
+        // com internet, o arquivo não existe: não pede de novo até recarregar o app
+        img.onerror = () => { if (navigator.onLine === false) this.webps.delete(id); resolver(false); };
         img.src = `img/${encodeURIComponent(id)}.webp`;
       }));
     }
@@ -688,6 +829,21 @@ const Ilustracao = {
     if (meuPedido !== this.pedido) return;
     el.className = 'ilustracao traco';
     el.innerHTML = svg;
+    this.enquadrar(el.querySelector('svg'));
+  },
+
+  // os desenhos de traço nem sempre ocupam a área toda: aproxima o que der, sem exagerar
+  enquadrar(svg) {
+    if (!svg || !svg.getBBox) return;
+    try {
+      const caixa = svg.getBBox();
+      if (!(caixa.width > 0 && caixa.height > 0)) return;
+      const lado = Math.max(caixa.width, caixa.height, 120) + 24;
+      if (lado >= 196) return;
+      const x = caixa.x + caixa.width / 2 - lado / 2;
+      const y = caixa.y + caixa.height / 2 - lado / 2;
+      svg.setAttribute('viewBox', `${x.toFixed(1)} ${y.toFixed(1)} ${lado.toFixed(1)} ${lado.toFixed(1)}`);
+    } catch (e) { /* sem medida: fica como está */ }
   },
 
   preparar(id) {
@@ -704,19 +860,23 @@ const Ilustracao = {
 };
 
 const TelaCheia = {
+  aberta: false,
+
   abrir() {
     const origem = $('ilustracao');
     if (origem.hidden || !origem.innerHTML) return;
     const destino = $('tela-cheia-img');
     destino.className = `tela-cheia-img ${origem.classList.contains('traco') ? 'traco' : 'foto'}`;
     destino.innerHTML = origem.innerHTML;
-    $('tela-cheia').style.setProperty('--cor-seg', getComputedStyle($('tela-sessao')).getPropertyValue('--cor-seg'));
+    $('tela-cheia').style.setProperty('--seg', getComputedStyle($('tela-sessao')).getPropertyValue('--seg'));
     $('tela-cheia').hidden = false;
+    this.aberta = true;
   },
 
   fechar() {
     $('tela-cheia').hidden = true;
     $('tela-cheia-img').innerHTML = '';
+    this.aberta = false;
   }
 };
 
@@ -821,30 +981,38 @@ const Motor = {
 
 const Render = {
   ultimo: { numero: null, rotulo: null, deixa: null },
+  ultimaFalta: null,
 
   montarPasso(passo) {
     const seg = passo.segmento;
-    $('tela-sessao').style.setProperty('--cor-seg', seg.cor);
+    $('tela-sessao').style.setProperty('--seg', seg.cor);
     $('sessao-segmento').textContent = seg.nome;
-    $('sessao-partes').textContent = seg.partes || '';
     this.ultimo = { numero: null, rotulo: null, deixa: null };
     Guia.zerar();
+    Guia.volta(0);
     $('tela-sessao').classList.toggle('passo-fala', passo.tipo === 'fala');
 
     if (passo.tipo === 'fala') {
       // sem texto da rotina (abertura, fim de segmento): o texto da fala vai no lugar
       $('sessao-exercicio').textContent = passo.titulo;
+      $('sessao-partes').textContent = passo.titulo === seg.nome ? (seg.partes || '') : '';
+      $('sessao-passo').textContent = '';
       $('sessao-como').textContent = passo.como || Falas.texto(passo.falaId);
       $('sessao-respiracao').textContent = '';
       $('contador').hidden = true;
+      // a figura deitada: num segmento, só ele aceso; na abertura e no Chegar, inteira
+      $('figura-seg').innerHTML = Corpo.svg(Corpo.ordem.includes(seg.id) ? { destaque: seg.id } : null);
       Ilustracao.esconder();
       Ponto.mostrar(false);
     } else {
       const ex = passo.exercicio;
       $('sessao-exercicio').textContent = ex.nome;
+      $('sessao-partes').textContent = '';
+      $('sessao-passo').textContent = passo.de > 1 ? `${passo.numero} de ${passo.de}` : '';
       $('sessao-como').textContent = ex.como;
       $('sessao-respiracao').textContent = ex.respiracao === 'livre' ? 'respiração livre' : (ex.respiracao || '');
       $('contador').hidden = false;
+      $('figura-seg').innerHTML = '';
       Ponto.mostrar(false);
       Ilustracao.mostrar(ex.id);
     }
@@ -853,6 +1021,7 @@ const Render = {
 
   aplicar(estado) {
     Guia.escala(estado.escala);
+    Guia.volta(estado.anel);
     const numero = String(estado.numero);
     if (numero !== this.ultimo.numero) {
       this.ultimo.numero = numero;
@@ -871,14 +1040,154 @@ const Render = {
     if (estado.ponto) Ponto.aplicar(estado.ponto);
   },
 
-  barra(p) {
-    $('barra-rota').style.width = `${(limitar(p, 0, 1) * 100).toFixed(2)}%`;
+  // quanto falta pra rota acabar, em minutos
+  falta(segundos) {
+    const minutos = Math.ceil(Math.max(0, segundos) / 60);
+    if (minutos === this.ultimaFalta) return;
+    this.ultimaFalta = minutos;
+    $('sessao-falta').textContent = minutos <= 0 ? '' : (minutos === 1 ? 'falta 1 min' : `faltam ${minutos} min`);
   },
 
   botaoTocar() {
-    $('btn-tocar').textContent = Sessao.pausado ? 'tocar' : 'pausar';
+    $('tela-sessao').classList.toggle('pausada', Sessao.pausado);
+    $('btn-tocar').setAttribute('aria-label', Sessao.pausado ? 'Tocar' : 'Pausar');
   }
 };
+
+/* a coluna da esquerda: uma parte por segmento da rota, na cor dele.
+   Enche de cima pra baixo conforme a sessão anda: é o caminho pelo corpo. */
+const Coluna = {
+  partes: [], // { cheia, parte, inicio, duracao }
+  atual: -1,
+
+  montar(rota) {
+    const caixa = $('coluna');
+    caixa.innerHTML = '';
+    this.partes = rota.partes.map((parte) => {
+      const el = document.createElement('div');
+      el.className = 'parte cor';
+      el.style.setProperty('--seg', parte.segmento.cor);
+      const cheia = document.createElement('div');
+      cheia.className = 'parte-cheia';
+      el.appendChild(cheia);
+      caixa.appendChild(el);
+      return { el, cheia, parte, inicio: 0, duracao: 0 };
+    });
+    this.atual = -1;
+    this.medir(rota);
+  },
+
+  // a altura de cada parte acompanha o tempo dela
+  medir(rota) {
+    let soma = 0;
+    this.partes.forEach((p) => {
+      p.inicio = soma;
+      p.duracao = rota.passos.slice(p.parte.primeiro, p.parte.ultimo + 1)
+        .reduce((total, passo) => total + Rota.duracaoPasso(passo), 0);
+      soma += p.duracao;
+      p.el.style.flexGrow = String(Math.max(1, Math.round(p.duracao)));
+    });
+  },
+
+  // decorrido: segundos desde o começo da rota
+  avancar(indice, decorrido) {
+    if (indice !== this.atual) {
+      this.atual = indice;
+      this.partes.forEach((p, i) => { p.cheia.style.transform = `scaleY(${i < indice ? 1 : 0})`; });
+    }
+    const p = this.partes[indice];
+    if (!p) return;
+    const feito = p.duracao > 0 ? limitar((decorrido - p.inicio) / p.duracao, 0, 1) : 1;
+    p.cheia.style.transform = `scaleY(${feito.toFixed(4)})`;
+  }
+};
+
+/* continuar depois: a cada passo o app guarda onde a pessoa está.
+   Se a sessão for interrompida (ligação, app fechado, bateria), o início
+   oferece "Continuar de onde parou" por 12 horas. */
+const CHAVE_SESSAO = 'alongamento.sessao';
+const VALIDADE_SESSAO = 12 * 60 * 60 * 1000;
+
+const Retomar = {
+  guardar(sessao) {
+    // no primeiro passo ainda não tem o que continuar
+    if (!sessao.rota || sessao.indice <= 0) { this.limpar(); return; }
+    const passo = sessao.passo;
+    const rota = sessao.rota;
+    guardar(CHAVE_SESSAO, JSON.stringify({
+      tipo: rota.tipo,
+      segmentoId: rota.segmentoId,
+      chave: Rota.chavePasso(passo),
+      quando: Date.now(),
+      registro: Fluxo.registro,
+      onde: {
+        rota: nomeDaRota(rota.tipo, rota.segmentoId),
+        segmento: passo.segmento.nome,
+        segmentoId: passo.segmento.id,
+        passo: passo.tipo === 'exercicio' ? passo.exercicio.nome : ''
+      }
+    }));
+  },
+
+  ler() {
+    try {
+      const g = JSON.parse(ler(CHAVE_SESSAO) || 'null');
+      if (!g || !g.tipo || !g.chave || !g.onde) return null;
+      if (Date.now() - Number(g.quando) > VALIDADE_SESSAO) { this.limpar(); return null; }
+      if (g.tipo === 'segmento' && !Rota.segmentoPorId(g.segmentoId)) return null;
+      return g;
+    } catch (e) { return null; }
+  },
+
+  limpar() { apagar(CHAVE_SESSAO); }
+};
+
+/* a folha de sair: o X da sessão e o botão de voltar do aparelho passam por aqui,
+   pra ninguém perder uma sessão de 50 minutos num toque sem querer */
+const Saida = {
+  aberta: false,
+  voltaATocar: false,
+
+  abrir() {
+    if (!Sessao.ativa || this.aberta) return;
+    this.voltaATocar = !Sessao.pausado;
+    Sessao.pausar();
+    $('saida-texto').textContent = Sessao.indice > 0
+      ? 'Dá pra continuar depois, de onde você parou.'
+      : 'A sessão acabou de começar.';
+    $('folha-saida').classList.add('aberta');
+    $('folha-saida').setAttribute('aria-hidden', 'false');
+    $('folha-fundo').classList.add('aberta');
+    this.aberta = true;
+    try { $('btn-saida-continuar').focus({ preventScroll: true }); } catch (e) { /* sem foco: segue */ }
+    Voltar.entrar();
+  },
+
+  fechar() {
+    $('folha-saida').classList.remove('aberta');
+    $('folha-saida').setAttribute('aria-hidden', 'true');
+    $('folha-fundo').classList.remove('aberta');
+    this.aberta = false;
+  },
+
+  // volta pra sessão do jeito que estava
+  continuar() {
+    if (!this.aberta) return;
+    this.fechar();
+    if (this.voltaATocar) Sessao.retomar();
+  },
+
+  parar() {
+    this.fechar();
+    Sessao.encerrar();
+  }
+};
+
+aoIniciar.push(() => {
+  $('btn-sair').addEventListener('click', () => Saida.abrir());
+  $('btn-saida-continuar').addEventListener('click', () => Saida.continuar());
+  $('btn-saida-encerrar').addEventListener('click', () => Saida.parar());
+});
 
 // ids das deixas gravadas, pela fase do guia
 const DEIXAS_FALA = { entra: 'entra', sai: 'solta', pausa: 'espera' };
@@ -901,7 +1210,8 @@ const Sessao = {
   intervaloId: 0,
   fimId: 0,
 
-  iniciar(tipo, segmentoId) {
+  // chaveInicial: pra continuar de onde parou (o nome do passo, de Rota.chavePasso)
+  iniciar(tipo, segmentoId, chaveInicial) {
     Som.preparar();
     Voz.preparar();
     Fala.destravar();
@@ -910,10 +1220,25 @@ const Sessao = {
     this.ativa = true;
     this.chegouAoFim = false;
     WakeLock.pedir();
+    Coluna.montar(this.rota);
+    Render.ultimaFalta = null;
     // deixas e aterrar ficam na memória a sessão inteira
     Fala.preparar(Falas.idsDeixas().concat(['pausa-aterrar', 'pausa-aterrar-meio', 'pausa-aterrar-fim']), true);
-    this.irPara(0);
+    const achado = chaveInicial ? this.rota.passos.findIndex((passo) => Rota.chavePasso(passo) === chaveInicial) : 0;
+    this.irPara(Math.max(0, achado));
     this.ligarRelogio();
+  },
+
+  // o ritmo ou a voz mudaram nos Ajustes no meio da sessão: refaz as contas de tempo
+  recalcular() {
+    if (!this.ativa || !this.passo) return;
+    const soma = (passos) => passos.reduce((total, passo) => total + Rota.duracaoPasso(passo), 0);
+    this.rota.duracao = soma(this.rota.passos);
+    this.duracaoPasso = Rota.duracaoPasso(this.passo);
+    this.antesDoPasso = soma(this.rota.passos.slice(0, this.indice));
+    Coluna.medir(this.rota);
+    Render.ultimaFalta = null;
+    this.atualizar();
   },
 
   // segundos decorridos na contagem do passo atual, descontando pausas.
@@ -938,6 +1263,7 @@ const Sessao = {
     this.antesDoPasso = this.rota.passos.slice(0, i).reduce((soma, p) => soma + Rota.duracaoPasso(p), 0);
     this.marcas = { fase: null, vez: -1, lado: 1, tiques: {}, meio: false, lados: false, som: false, ultima: false, ficarFim: false };
     Fala.parar();
+    Retomar.guardar(this);
 
     const ex = this.passo.exercicio;
     if (ex && ex.escurecer) {
@@ -1053,6 +1379,8 @@ const Sessao = {
     WakeLock.soltar();
     Ficar.parar();
     Ilustracao.esconder();
+    if (Saida.aberta) Saida.fechar();
+    if (UIAjustes.aberta) UIAjustes.fechar();
     Fluxo.depoisDaSessao(chegou);
   },
 
@@ -1061,6 +1389,7 @@ const Sessao = {
     this.pausado = true;
     this.chegouAoFim = true;
     this.desligarRelogio();
+    Retomar.limpar();
     Fala.parar();
     Som.acorde();
     Ficar.mostrarFim();
@@ -1099,9 +1428,12 @@ const Sessao = {
     if (!this.pausado && !this.falando) this.eventos(estado, t);
     if (!(this.passo.exercicio && this.passo.exercicio.escurecer)) {
       Render.aplicar(estado);
+      // a fala do exercício também conta como tempo andado
       const audio = this.passo.tipo === 'exercicio' ? Rota.duracaoAudioExercicio(this.passo) : 0;
-      const dentro = this.falando ? 0 : audio + t;
-      Render.barra((this.antesDoPasso + Math.min(dentro, this.duracaoPasso)) / this.rota.duracao);
+      const dentro = this.falando ? Math.min(Fala.decorrido(), audio) : audio + t;
+      const decorrido = this.antesDoPasso + Math.min(dentro, this.duracaoPasso);
+      Coluna.avancar(this.passo.parte, decorrido);
+      Render.falta(this.rota.duracao - decorrido);
     }
     if (estado.fim && !this.pausado) this.concluirPasso();
   },
@@ -1415,6 +1747,55 @@ aoIniciar.push(() => {
   $('btn-ficar-encerrar').addEventListener('click', () => Sessao.encerrar());
 });
 
+/* ---------- 12. botão de voltar do aparelho ----------
+   Fora do início, o app deixa uma entrada no histórico. Assim o "voltar" do
+   Android (ou o gesto de arrastar da borda) não fecha o app no meio da sessão:
+   fecha a folha aberta, pergunta se é pra parar, ou volta pro início.
+   O app nunca chama history.back(): no início, depois de uma sessão, o primeiro
+   "voltar" só avisa e o segundo sai. */
+
+const Voltar = {
+  empilhado: false,
+
+  entrar() {
+    if (this.empilhado) return;
+    try {
+      history.pushState({ alongamento: true }, '');
+      this.empilhado = true;
+    } catch (e) { /* sem histórico: segue sem */ }
+  },
+
+  noInicio() { return Telas.atual === 'tela-inicio' || Telas.atual === 'tela-sinais'; },
+
+  aoTrocarTela(id) {
+    if (id !== 'tela-inicio' && id !== 'tela-sinais') this.entrar();
+  },
+
+  aoVoltar() {
+    const estavaEmpilhado = this.empilhado;
+    this.empilhado = false;
+    if (TelaCheia.aberta) { TelaCheia.fechar(); this.entrar(); return; }
+    if (Saida.aberta) { Saida.continuar(); this.entrar(); return; }
+    if (UIAjustes.aberta) {
+      UIAjustes.fechar();
+      if (!this.noInicio()) this.entrar();
+      return;
+    }
+    if (Sessao.ativa) {
+      if (Sessao.chegouAoFim) Sessao.encerrar();
+      else Saida.abrir();
+      this.entrar();
+      return;
+    }
+    if (!this.noInicio()) { Fluxo.voltarAoInicio(); return; }
+    if (estavaEmpilhado) AvisoFlutuante.mostrar('Volta de novo pra sair');
+  }
+};
+
+aoIniciar.push(() => {
+  window.addEventListener('popstate', () => Voltar.aoVoltar());
+});
+
 /* ---------- 12. PWA ---------- */
 
 aoIniciar.push(() => {
@@ -1427,6 +1808,7 @@ aoIniciar.push(() => {
 
 // chamado por js/inicio.js, depois que todos os arquivos carregaram
 function iniciarApp() {
+  Icones.aplicar();
   Ajustes.carregar();
   $('texto-sinais').textContent = R.sinaisNormais;
   UIAjustes.montar();

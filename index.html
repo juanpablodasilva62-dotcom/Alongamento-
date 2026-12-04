@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Alongamento</title>
   <meta name="description" content="Rotina reichiana de alongamento e respiração, pra fazer deitado no chão.">
-  <meta name="theme-color" content="#F6F1E8">
+  <meta name="theme-color" content="#EDEFF2">
   <meta name="color-scheme" content="light">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,9 +14,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="img/icone.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/icone-180.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400&family=Hanken+Grotesk:wght@400;500&display=swap">
+  <link rel="preload" href="fontes/zen-maru-gothic-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fontes/zen-maru-gothic-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
@@ -25,13 +24,13 @@
   <!-- 1. Sinais normais: só na primeira abertura -->
   <section class="tela tela-sinais" id="tela-sinais" hidden>
     <div class="tela-miolo">
-      <p class="rotulo">Antes de começar</p>
-      <h1 class="titulo-grande">Sinais normais</h1>
+      <p class="sobre">Antes de começar</p>
+      <h1 class="titulo">Sinais normais</h1>
       <p class="texto-grande" id="texto-sinais"></p>
-      <button type="button" class="btn btn-texto btn-ouvir" id="btn-ouvir-sinais">Ouvir</button>
+      <button type="button" class="btn btn-tom btn-ouvir" id="btn-ouvir-sinais"><span data-icone="ouvir"></span>Ouvir</button>
     </div>
     <footer class="tela-pe">
-      <button type="button" class="btn btn-contorno btn-largo" id="btn-entendi">entendi</button>
+      <button type="button" class="btn btn-cheio btn-largo" id="btn-entendi">entendi</button>
     </footer>
   </section>
 
@@ -39,60 +38,90 @@
   <section class="tela tela-inicio" id="tela-inicio" hidden>
     <header class="inicio-topo">
       <h1 class="marca">Alongamento</h1>
-      <p class="marca-sub">Rotina reichiana de alongamento e respiração. Deitado no chão, de costas, joelhos dobrados.</p>
+      <button type="button" class="ico-btn" id="btn-ajustes" aria-label="Ajustes"><span data-icone="ajustes"></span></button>
     </header>
+    <p class="marca-sub">Rotina reichiana de alongamento e respiração. Deitado no chão, de costas, joelhos dobrados.</p>
+
+    <!-- a figura deitada com os sete segmentos: desenhada por js/figuras.js -->
+    <div class="inicio-figura" id="inicio-figura" aria-hidden="true"></div>
+
+    <!-- só aparece quando uma sessão ficou pela metade -->
+    <div class="retomar cor" id="retomar" hidden>
+      <button type="button" class="retomar-ir" id="btn-retomar">
+        <span class="retomar-texto">
+          <span class="retomar-rotulo">Continuar de onde parou</span>
+          <span class="retomar-onde" id="retomar-onde"></span>
+        </span>
+        <span class="rota-ir" data-icone="tocar"></span>
+      </button>
+      <button type="button" class="ico-btn" id="btn-retomar-x" aria-label="Esquecer a sessão que ficou pela metade"><span data-icone="fechar"></span></button>
+    </div>
 
     <nav class="rotas" aria-label="Rotas">
-      <button type="button" class="rota" data-rota="completa">
-        <span class="rota-nome">Completa</span>
+      <button type="button" class="rota rota-completa" data-rota="completa">
+        <span class="rota-texto">
+          <span class="rota-nome">Completa</span>
+          <span class="rota-sobre">todos os exercícios, dos olhos à pelve</span>
+        </span>
         <span class="rota-duracao" data-duracao="completa"></span>
+        <span class="rota-ir" data-icone="tocar"></span>
       </button>
-      <button type="button" class="rota" data-rota="curta">
-        <span class="rota-nome">Curta</span>
+      <button type="button" class="rota rota-curta" data-rota="curta">
+        <span class="rota-texto">
+          <span class="rota-nome">Curta</span>
+          <span class="rota-sobre">o principal de cada segmento</span>
+        </span>
         <span class="rota-duracao" data-duracao="curta"></span>
+        <span class="rota-ir" data-icone="tocar"></span>
       </button>
-      <div class="rota rota-um">
-        <span class="rota-nome">Um segmento</span>
-        <span class="rota-duracao">Chegar antes, Ficar depois</span>
-      </div>
     </nav>
 
-    <ol class="segmentos" id="lista-segmentos" aria-label="Segmentos"></ol>
-
-    <section class="historico" id="historico" hidden aria-labelledby="historico-titulo">
-      <h2 class="historico-titulo" id="historico-titulo">Tensão, antes → depois</h2>
-      <ol class="historico-lista" id="historico-lista"></ol>
+    <section class="bloco" aria-labelledby="um-titulo">
+      <h2 class="bloco-titulo" id="um-titulo">Um segmento</h2>
+      <p class="bloco-sub">Chegar antes, Ficar depois</p>
+      <ol class="segmentos" id="lista-segmentos" aria-label="Segmentos"></ol>
     </section>
 
-    <footer class="inicio-pe">
-      <button type="button" class="btn btn-texto" id="btn-ajustes">Ajustes</button>
-    </footer>
+    <section class="bloco historico" id="historico" hidden aria-labelledby="historico-titulo">
+      <h2 class="bloco-titulo" id="historico-titulo" aria-label="Tensão, antes e depois">Tensão, antes <span data-icone="seta"></span> depois</h2>
+      <ol class="historico-lista" id="historico-lista"></ol>
+    </section>
   </section>
 
   <!-- 3. Sessão -->
-  <section class="tela tela-sessao" id="tela-sessao" hidden>
+  <section class="tela tela-sessao cor" id="tela-sessao" hidden>
+    <!-- a coluna: o caminho da rota, montado por js/app.js -->
+    <div class="coluna" id="coluna" aria-hidden="true"></div>
+
     <header class="sessao-topo">
-      <div class="barra-rota" aria-hidden="true"><div class="barra-rota-cheia" id="barra-rota"></div></div>
-      <p class="segmento-linha">
-        <span class="ponto-seg" aria-hidden="true"></span>
-        <span class="segmento-nome" id="sessao-segmento"></span>
-        <span class="segmento-partes" id="sessao-partes"></span>
+      <button type="button" class="ico-btn" id="btn-sair" aria-label="Parar a sessão"><span data-icone="fechar"></span></button>
+      <p class="onde">
+        <span class="onde-seg" id="sessao-segmento"></span>
+        <span class="onde-passo" id="sessao-passo"></span>
       </p>
+      <p class="falta" id="sessao-falta"></p>
+      <button type="button" class="ico-btn" id="btn-ajustes-sessao" aria-label="Ajustes"><span data-icone="ajustes"></span></button>
     </header>
 
     <div class="sessao-centro">
       <h1 class="exercicio-nome" id="sessao-exercicio"></h1>
+      <p class="segmento-partes-sessao" id="sessao-partes"></p>
 
-      <!-- a ilustração num card; o anel em volta é o guia de respiração -->
-      <div class="guia guia-card" id="guia">
-        <div class="anel-resp" id="anel-resp" aria-hidden="true"></div>
-        <button type="button" class="card" id="card" aria-label="ver a imagem em tela cheia">
-          <span class="ilustracao" id="ilustracao" aria-hidden="true"></span>
-          <span class="ponto-ocular" id="ponto-ocular" hidden></span>
-        </button>
+      <div class="palco-area">
+        <!-- a ilustração numa prancha; a aura em volta é o guia de respiração -->
+        <div class="guia guia-card" id="guia">
+          <div class="aura" id="aura" aria-hidden="true"></div>
+          <button type="button" class="card" id="card" aria-label="Ver a imagem em tela cheia">
+            <span class="ilustracao" id="ilustracao" aria-hidden="true"></span>
+            <span class="ponto-ocular" id="ponto-ocular" hidden></span>
+          </button>
+          <svg class="volta" aria-hidden="true" focusable="false"><rect id="volta"/></svg>
+        </div>
+        <!-- nas falas de abertura e de cada segmento: a figura com o segmento aceso -->
+        <div class="figura-seg" id="figura-seg" aria-hidden="true"></div>
       </div>
-      <p class="deixa deixa-fase" id="deixa"></p>
 
+      <p class="deixa deixa-fase" id="deixa"></p>
       <p class="contador" id="contador" aria-live="off">
         <span class="contador-numero" id="contador-numero"></span>
         <span class="contador-rotulo" id="contador-rotulo"></span>
@@ -107,20 +136,22 @@
     </div>
 
     <footer class="sessao-controles">
-      <button type="button" class="btn btn-texto" id="btn-anterior">anterior</button>
-      <button type="button" class="btn btn-contorno" id="btn-tocar">pausar</button>
-      <button type="button" class="btn btn-texto" id="btn-proximo">próximo</button>
+      <button type="button" class="ico-btn" id="btn-anterior" aria-label="Anterior"><span data-icone="anterior"></span></button>
+      <button type="button" class="btn-tocar" id="btn-tocar" aria-label="Pausar">
+        <span class="ic-pausar" data-icone="pausar"></span><span class="ic-tocar" data-icone="tocar"></span>
+      </button>
+      <button type="button" class="ico-btn" id="btn-proximo" aria-label="Próximo"><span data-icone="proximo"></span></button>
     </footer>
     <div class="forte-linha">
-      <button type="button" class="btn btn-forte" id="btn-forte">ficou forte</button>
+      <button type="button" class="btn btn-tom btn-forte" id="btn-forte">ficou forte</button>
     </div>
   </section>
 
   <!-- 4. Aterrar -->
-  <section class="tela tela-aterrar" id="tela-aterrar" hidden>
+  <section class="tela tela-aterrar cor" id="tela-aterrar" hidden>
     <div class="tela-miolo">
-      <p class="rotulo">Aterrar</p>
-      <h1 class="titulo-grande">Ficou forte. Tudo bem.</h1>
+      <p class="sobre">Aterrar</p>
+      <h1 class="titulo">Ficou forte. Tudo bem.</h1>
       <p class="texto-grande">Abre os olhos, olha o quarto, apoia os pés no chão, solta o ar devagar.</p>
       <p class="legenda" aria-live="off"></p>
       <div class="guia guia-aterrar" id="guia-aterrar">
@@ -129,7 +160,7 @@
       <p class="deixa" id="aterrar-deixa"></p>
     </div>
     <footer class="tela-pe acoes">
-      <button type="button" class="btn btn-contorno" id="btn-aterrar-voltar" hidden>voltar</button>
+      <button type="button" class="btn btn-cheio" id="btn-aterrar-voltar" hidden>voltar</button>
       <button type="button" class="btn btn-texto" id="btn-aterrar-encerrar">encerrar</button>
     </footer>
   </section>
@@ -137,26 +168,26 @@
   <!-- 5. Ficar -->
   <section class="tela tela-ficar" id="tela-ficar" hidden>
     <div class="tela-miolo ficar-miolo" id="ficar-miolo">
-      <p class="rotulo">Ficar</p>
-      <h1 class="titulo-grande" id="ficar-titulo">Ficar</h1>
+      <h1 class="titulo" id="ficar-titulo">Ficar</h1>
       <p class="texto-grande" id="ficar-texto"></p>
       <p class="legenda" aria-live="off"></p>
     </div>
     <footer class="tela-pe acoes ficar-acoes" id="ficar-acoes" hidden>
       <button type="button" class="btn btn-texto btn-claro" id="btn-ficar-continuar">continuar</button>
-      <button type="button" class="btn btn-contorno btn-claro" id="btn-ficar-encerrar">encerrar</button>
+      <button type="button" class="btn btn-tom btn-claro" id="btn-ficar-encerrar">encerrar</button>
     </footer>
     <div class="ficar-escuro" id="ficar-escuro" aria-hidden="true"></div>
   </section>
 
-  <!-- 6. Antes de começar: só na Completa -->
+  <!-- 6. Antes de começar: na Completa e na Curta -->
   <section class="tela tela-antes" id="tela-antes" hidden>
     <div class="tela-miolo">
-      <p class="rotulo">Antes de começar</p>
-      <p class="texto-grande" id="antes-texto"></p>
+      <p class="sobre">Antes de começar</p>
+      <h1 class="titulo">Você vai precisar de</h1>
+      <ul class="precisa" id="antes-lista"></ul>
     </div>
     <footer class="tela-pe pe-coluna">
-      <button type="button" class="btn btn-contorno btn-largo" id="btn-pronto">Tô pronto</button>
+      <button type="button" class="btn btn-cheio btn-largo" id="btn-pronto">Tô pronto</button>
       <button type="button" class="btn btn-texto" id="btn-antes-voltar">voltar</button>
     </footer>
   </section>
@@ -164,8 +195,8 @@
   <!-- 7. Check-in de tensão: antes e depois -->
   <section class="tela tela-checkin" id="tela-checkin" hidden>
     <div class="tela-miolo">
-      <p class="rotulo" id="checkin-rotulo">Antes</p>
-      <h1 class="titulo-grande">Quão tenso você tá agora?</h1>
+      <p class="sobre" id="checkin-rotulo">Antes</p>
+      <h1 class="titulo">Quão tenso você tá agora?</h1>
       <div class="escala-11" id="checkin-botoes" role="group" aria-label="tensão, de 0 a 10"></div>
       <p class="escala-pontas"><span>0 · nada tenso</span><span>10 · o mais tenso possível</span></p>
     </div>
@@ -178,11 +209,12 @@
   <!-- 8. Antes → agora -->
   <section class="tela tela-resultado" id="tela-resultado" hidden>
     <div class="tela-miolo">
-      <p class="rotulo">Tensão</p>
+      <p class="sobre">Tensão</p>
       <p class="resultado" id="resultado-texto"></p>
+      <div class="resultado-regua" id="resultado-regua" aria-hidden="true"></div>
     </div>
     <footer class="tela-pe">
-      <button type="button" class="btn btn-contorno btn-largo" id="btn-resultado-seguir">seguir</button>
+      <button type="button" class="btn btn-cheio btn-largo" id="btn-resultado-seguir">seguir</button>
     </footer>
   </section>
 
@@ -192,121 +224,150 @@
 </main>
 
 <!-- imagem em tela cheia: um toque abre, outro fecha -->
-<div class="tela-cheia" id="tela-cheia" hidden role="dialog" aria-label="imagem do exercício">
+<div class="tela-cheia cor" id="tela-cheia" hidden role="dialog" aria-label="Imagem do exercício">
+  <span class="ico-btn tela-cheia-x" aria-hidden="true"><span data-icone="fechar"></span></span>
   <div class="tela-cheia-img" id="tela-cheia-img"></div>
 </div>
 
-<!-- Folha de ajustes -->
 <div class="folha-fundo" id="folha-fundo"></div>
+
+<!-- Folha de sair da sessão -->
+<div class="folha folha-saida" id="folha-saida" role="dialog" aria-modal="true" aria-labelledby="saida-titulo" aria-hidden="true">
+  <div class="folha-puxador" aria-hidden="true"></div>
+  <h2 class="folha-titulo" id="saida-titulo">Parar por aqui?</h2>
+  <p class="folha-texto" id="saida-texto"></p>
+  <div class="folha-acoes">
+    <button type="button" class="btn btn-cheio btn-largo" id="btn-saida-continuar">voltar pra sessão</button>
+    <button type="button" class="btn btn-texto btn-largo" id="btn-saida-encerrar">parar</button>
+  </div>
+</div>
+
+<!-- Folha de ajustes -->
 <div class="folha" id="folha-ajustes" role="dialog" aria-modal="true" aria-labelledby="ajustes-titulo" aria-hidden="true">
   <div class="folha-puxador" aria-hidden="true"></div>
-  <h2 class="folha-titulo" id="ajustes-titulo">Ajustes</h2>
+  <div class="folha-topo">
+    <h2 class="folha-titulo" id="ajustes-titulo">Ajustes</h2>
+    <button type="button" class="ico-btn" id="aj-fechar-x" aria-label="Fechar os ajustes"><span data-icone="fechar"></span></button>
+  </div>
 
   <section class="ajuste-grupo">
     <h3 class="ajuste-grupo-titulo">Ritmo da respiração</h3>
-    <div class="ajuste-linha">
-      <span class="ajuste-rotulo">entra</span>
-      <div class="passo">
-        <button type="button" class="passo-btn" data-ajuste="entra" data-delta="-1" aria-label="menos um segundo em entra">−</button>
-        <span class="passo-valor" id="aj-entra"></span>
-        <button type="button" class="passo-btn" data-ajuste="entra" data-delta="1" aria-label="mais um segundo em entra">+</button>
+    <div class="ajuste-cartao">
+      <div class="ajuste-linha">
+        <span class="ajuste-rotulo">entra</span>
+        <div class="passo">
+          <button type="button" class="passo-btn" data-ajuste="entra" data-delta="-1" aria-label="menos um segundo em entra">−</button>
+          <span class="passo-valor" id="aj-entra"></span>
+          <button type="button" class="passo-btn" data-ajuste="entra" data-delta="1" aria-label="mais um segundo em entra">+</button>
+        </div>
+      </div>
+      <div class="ajuste-linha">
+        <span class="ajuste-rotulo">sai</span>
+        <div class="passo">
+          <button type="button" class="passo-btn" data-ajuste="sai" data-delta="-1" aria-label="menos um segundo em sai">−</button>
+          <span class="passo-valor" id="aj-sai"></span>
+          <button type="button" class="passo-btn" data-ajuste="sai" data-delta="1" aria-label="mais um segundo em sai">+</button>
+        </div>
+      </div>
+      <div class="ajuste-linha">
+        <span class="ajuste-rotulo">pausa</span>
+        <div class="passo">
+          <button type="button" class="passo-btn" data-ajuste="pausa" data-delta="-1" aria-label="menos um segundo em pausa">−</button>
+          <span class="passo-valor" id="aj-pausa"></span>
+          <button type="button" class="passo-btn" data-ajuste="pausa" data-delta="1" aria-label="mais um segundo em pausa">+</button>
+        </div>
       </div>
     </div>
-    <div class="ajuste-linha">
-      <span class="ajuste-rotulo">sai</span>
-      <div class="passo">
-        <button type="button" class="passo-btn" data-ajuste="sai" data-delta="-1" aria-label="menos um segundo em sai">−</button>
-        <span class="passo-valor" id="aj-sai"></span>
-        <button type="button" class="passo-btn" data-ajuste="sai" data-delta="1" aria-label="mais um segundo em sai">+</button>
-      </div>
-    </div>
-    <div class="ajuste-linha">
-      <span class="ajuste-rotulo">pausa</span>
-      <div class="passo">
-        <button type="button" class="passo-btn" data-ajuste="pausa" data-delta="-1" aria-label="menos um segundo em pausa">−</button>
-        <span class="passo-valor" id="aj-pausa"></span>
-        <button type="button" class="passo-btn" data-ajuste="pausa" data-delta="1" aria-label="mais um segundo em pausa">+</button>
-      </div>
-    </div>
-    <p class="ajuste-nota" id="aj-ritmo-nota"></p>
+    <p class="ajuste-nota ajuste-fora" id="aj-ritmo-nota"></p>
   </section>
 
   <section class="ajuste-grupo">
     <h3 class="ajuste-grupo-titulo">Voz</h3>
-    <div class="ajuste-linha ajuste-coluna">
-      <div class="opcoes opcoes-voz" role="radiogroup" aria-label="voz">
-        <label class="opcao"><input type="radio" name="modoVoz" value="gravada"><span>Voz gravada</span></label>
-        <label class="opcao"><input type="radio" name="modoVoz" value="aparelho"><span>Voz do aparelho</span></label>
-        <label class="opcao"><input type="radio" name="modoVoz" value="nenhuma"><span>Sem voz</span></label>
+    <div class="ajuste-cartao">
+      <div class="ajuste-linha ajuste-coluna">
+        <div class="opcoes opcoes-voz" role="radiogroup" aria-label="voz">
+          <label class="opcao"><input type="radio" name="modoVoz" value="gravada"><span>Voz gravada</span></label>
+          <label class="opcao"><input type="radio" name="modoVoz" value="aparelho"><span>Voz do aparelho</span></label>
+          <label class="opcao"><input type="radio" name="modoVoz" value="nenhuma"><span>Sem voz</span></label>
+        </div>
+      </div>
+      <label class="ajuste-linha ajuste-coluna">
+        <span class="ajuste-rotulo">volume da voz <span class="ajuste-valor" id="aj-volume-voz-valor"></span></span>
+        <input type="range" class="faixa" id="aj-volume-voz" min="0" max="1" step="0.05">
+      </label>
+      <p class="ajuste-nota" id="aj-volume-voz-nota" hidden>Neste aparelho o volume da voz segue os botões de volume.</p>
+      <div id="aj-voz-aparelho" hidden>
+        <label class="ajuste-linha ajuste-coluna">
+          <span class="ajuste-rotulo">qual voz</span>
+          <select class="seletor" id="aj-voz-nome"></select>
+        </label>
+        <label class="ajuste-linha ajuste-coluna">
+          <span class="ajuste-rotulo">velocidade <span class="ajuste-valor" id="aj-velocidade-voz-valor"></span></span>
+          <input type="range" class="faixa" id="aj-velocidade-voz" min="0.7" max="1.3" step="0.05">
+        </label>
+        <p class="aviso" id="aviso-voz-ajustes" hidden>Sem voz em português neste aparelho.</p>
+      </div>
+      <div class="ajuste-linha">
+        <span class="ajuste-nota">Se um áudio gravado faltar, a voz do aparelho lê o mesmo texto.</span>
+        <button type="button" class="btn btn-tom" id="aj-testar-voz"><span data-icone="ouvir"></span>ouvir</button>
       </div>
     </div>
-    <label class="ajuste-linha ajuste-coluna">
-      <span class="ajuste-rotulo">volume da voz <span class="ajuste-valor" id="aj-volume-voz-valor"></span></span>
-      <input type="range" class="faixa" id="aj-volume-voz" min="0" max="1" step="0.05">
-    </label>
-    <p class="ajuste-nota" id="aj-volume-voz-nota" hidden>Neste aparelho o volume da voz segue os botões de volume.</p>
-    <div id="aj-voz-aparelho" hidden>
-      <label class="ajuste-linha ajuste-coluna">
-        <span class="ajuste-rotulo">qual voz</span>
-        <select class="seletor" id="aj-voz-nome"></select>
-      </label>
-      <label class="ajuste-linha ajuste-coluna">
-        <span class="ajuste-rotulo">velocidade <span class="ajuste-valor" id="aj-velocidade-voz-valor"></span></span>
-        <input type="range" class="faixa" id="aj-velocidade-voz" min="0.7" max="1.3" step="0.05">
-      </label>
-      <p class="aviso" id="aviso-voz-ajustes" hidden>Sem voz em português neste aparelho.</p>
-    </div>
-    <div class="ajuste-linha">
-      <span class="ajuste-nota">Se um áudio gravado faltar, a voz do aparelho lê o mesmo texto.</span>
-      <button type="button" class="btn btn-texto" id="aj-testar-voz">ouvir</button>
-    </div>
     <div class="ajuste-baixar" id="aj-baixar-linha" hidden>
-      <button type="button" class="btn btn-contorno btn-largo" id="aj-baixar">Baixar todos os áudios</button>
+      <button type="button" class="btn btn-tom btn-largo" id="aj-baixar">Baixar todos os áudios</button>
       <div class="progresso" aria-hidden="true"><div class="progresso-cheio" id="aj-baixar-barra"></div></div>
-      <p class="ajuste-nota" id="aj-baixar-nota"></p>
+      <p class="ajuste-nota ajuste-fora" id="aj-baixar-nota"></p>
     </div>
   </section>
 
   <section class="ajuste-grupo">
     <h3 class="ajuste-grupo-titulo">Sons</h3>
-    <label class="ajuste-linha">
-      <span class="ajuste-rotulo">sons ligados</span>
-      <input type="checkbox" class="chave" id="aj-sons">
-    </label>
-    <label class="ajuste-linha ajuste-coluna">
-      <span class="ajuste-rotulo">volume <span class="ajuste-valor" id="aj-volume-valor"></span></span>
-      <input type="range" class="faixa" id="aj-volume" min="0" max="1" step="0.05">
-    </label>
+    <div class="ajuste-cartao">
+      <label class="ajuste-linha">
+        <span class="ajuste-rotulo">sons ligados</span>
+        <input type="checkbox" class="chave" id="aj-sons">
+      </label>
+      <label class="ajuste-linha ajuste-coluna">
+        <span class="ajuste-rotulo">volume <span class="ajuste-valor" id="aj-volume-valor"></span></span>
+        <input type="range" class="faixa" id="aj-volume" min="0" max="1" step="0.05">
+      </label>
+    </div>
   </section>
 
   <section class="ajuste-grupo">
     <h3 class="ajuste-grupo-titulo">Tela</h3>
-    <label class="ajuste-linha">
-      <span class="ajuste-rotulo">manter tela ligada</span>
-      <input type="checkbox" class="chave" id="aj-tela-ligada">
-    </label>
-    <p class="ajuste-nota" id="aj-tela-nota" hidden>Este navegador não deixa segurar a tela ligada. Aumenta o tempo de bloqueio do aparelho antes da sessão.</p>
+    <div class="ajuste-cartao">
+      <label class="ajuste-linha">
+        <span class="ajuste-rotulo">manter tela ligada</span>
+        <input type="checkbox" class="chave" id="aj-tela-ligada">
+      </label>
+    </div>
+    <p class="ajuste-nota ajuste-fora" id="aj-tela-nota" hidden>Este navegador não deixa segurar a tela ligada. Aumenta o tempo de bloqueio do aparelho antes da sessão.</p>
   </section>
 
   <section class="ajuste-grupo">
     <h3 class="ajuste-grupo-titulo">Ponto ocular</h3>
-    <div class="ajuste-linha ajuste-coluna">
-      <span class="ajuste-rotulo">velocidade do ponto</span>
-      <div class="opcoes" role="radiogroup" aria-label="velocidade do ponto ocular">
-        <label class="opcao"><input type="radio" name="velocidadePonto" value="lento"><span>lento</span></label>
-        <label class="opcao"><input type="radio" name="velocidadePonto" value="medio"><span>médio</span></label>
-        <label class="opcao"><input type="radio" name="velocidadePonto" value="rapido"><span>rápido</span></label>
+    <div class="ajuste-cartao">
+      <div class="ajuste-linha ajuste-coluna">
+        <span class="ajuste-rotulo">velocidade do ponto</span>
+        <div class="opcoes" role="radiogroup" aria-label="velocidade do ponto ocular">
+          <label class="opcao"><input type="radio" name="velocidadePonto" value="lento"><span>lento</span></label>
+          <label class="opcao"><input type="radio" name="velocidadePonto" value="medio"><span>médio</span></label>
+          <label class="opcao"><input type="radio" name="velocidadePonto" value="rapido"><span>rápido</span></label>
+        </div>
       </div>
     </div>
   </section>
 
   <section class="ajuste-grupo ajuste-grupo-fim">
-    <button type="button" class="btn btn-texto" id="aj-rever-sinais">rever os sinais normais</button>
-    <button type="button" class="btn btn-contorno btn-largo" id="aj-fechar">fechar</button>
+    <button type="button" class="btn btn-tom btn-largo" id="aj-rever-sinais">rever os sinais normais</button>
+    <button type="button" class="btn btn-cheio btn-largo" id="aj-fechar">fechar</button>
   </section>
 </div>
 
+<div class="aviso-flutuante" id="aviso-flutuante" role="status" hidden></div>
+
 <script src="js/rotina.js"></script>
+<script src="js/figuras.js"></script>
 <script src="js/app.js"></script>
 <script src="js/falas.js"></script>
 <script src="js/checkin.js"></script>
