@@ -695,6 +695,40 @@ a.btn { text-decoration: none; }
   fill: none;
 }
 
+/* o boneco 3D ocupa a prancha inteira; arrastar pro lado gira, arrastar pra cima ou pra baixo não prende a tela */
+.ilustracao.tresd { inset: 0; }
+
+.ilustracao canvas,
+.tela-cheia-img canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y pinch-zoom;
+}
+
+.card.com-3d { cursor: grab; }
+.card.com-3d:active { cursor: grabbing; }
+
+.dica-girar {
+  position: absolute;
+  left: 50%;
+  bottom: 9px;
+  transform: translateX(-50%);
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--toque-fundo);
+  color: var(--tinta-2);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: dica-some 500ms var(--suave) 7s forwards; /* aparece no começo do exercício e sai da frente */
+}
+
+@keyframes dica-some {
+  to { opacity: 0; }
+}
+
 .ponto-ocular {
   position: absolute;
   left: 50%;
