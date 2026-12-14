@@ -18,6 +18,7 @@
     12. wake lock, botão de voltar do aparelho e PWA
     13. arranque
    Os desenhos do app (ícones e figura deitada) ficam em figuras.js.
+   O boneco 3D fica em boneco.js, movimentos.js e palco3d.js.
    ========================================================= */
 'use strict';
 
@@ -781,11 +782,14 @@ aoIniciar.push(() => {
   else window.addEventListener('resize', () => Guia.medir());
 });
 
-// img/<id>.webp se existir; se não, o img/<id>.svg de antes (com a cor do segmento)
+/* o que vai na prancha de um exercício, nesta ordem:
+   o boneco 3D, se o exercício tem movimento (movimentos.js) e o aparelho abre 3D;
+   img/<id>.webp se existir; se não, o img/<id>.svg de antes (com a cor do segmento) */
 const Ilustracao = {
   svgs: new Map(),   // id -> texto do svg
   webps: new Map(),  // id -> Promise<bool>: o .webp existe?
   pedido: 0,
+  ESPERA_3D: 1500,   // ms: se o 3D demorar mais que isso pra chegar, a imagem entra no lugar
 
   // carregar a imagem já testa se ela existe e deixa ela pronta pra aparecer
   temWebp(id) {
@@ -814,19 +818,33 @@ const Ilustracao = {
     return this.svgs.get(id);
   },
 
-  async mostrar(id) {
+  async mostrar(id, segmentoId) {
     const el = $('ilustracao');
     const meuPedido = ++this.pedido;
     el.hidden = false;
+
+    if (Palco3D.tem(id)) {
+      // quase sempre o 3D já chegou (a sessão pede no começo); se demorar, a imagem entra e ele troca depois
+      const chegada = Palco3D.carregar();
+      const ok = await Promise.race([chegada, new Promise((resolver) => setTimeout(() => resolver(null), this.ESPERA_3D))]);
+      if (meuPedido !== this.pedido) return; // já trocou de exercício
+      if (ok && Palco3D.mostrar(id, segmentoId)) return;
+      if (ok === null) {
+        chegada.then((chegou) => { if (chegou && meuPedido === this.pedido) Palco3D.mostrar(id, segmentoId); });
+      }
+    }
+    Palco3D.esconder();
+
     const webp = await this.temWebp(id);
     if (meuPedido !== this.pedido) return; // já trocou de exercício
+    if (Palco3D.visivel) return;           // o 3D chegou enquanto a imagem carregava
     if (webp) {
       el.className = 'ilustracao foto';
       el.innerHTML = `<img src="img/${encodeURIComponent(id)}.webp" alt="" decoding="async">`;
       return;
     }
     const svg = await this.svg(id);
-    if (meuPedido !== this.pedido) return;
+    if (meuPedido !== this.pedido || Palco3D.visivel) return;
     el.className = 'ilustracao traco';
     el.innerHTML = svg;
     this.enquadrar(el.querySelector('svg'));
@@ -847,15 +865,20 @@ const Ilustracao = {
   },
 
   preparar(id) {
+    if (Palco3D.tem(id)) {
+      Palco3D.carregar();
+      if (Palco3D.pronto()) return; // o boneco já está à mão: não precisa da imagem de reserva
+    }
     this.temWebp(id).then((webp) => { if (!webp) this.svg(id); });
   },
 
   esconder() {
     this.pedido++;
+    TelaCheia.fechar();
+    Palco3D.esconder();
     const el = $('ilustracao');
     el.hidden = true;
     el.innerHTML = '';
-    TelaCheia.fechar();
   }
 };
 
@@ -866,14 +889,21 @@ const TelaCheia = {
     const origem = $('ilustracao');
     if (origem.hidden || !origem.innerHTML) return;
     const destino = $('tela-cheia-img');
-    destino.className = `tela-cheia-img ${origem.classList.contains('traco') ? 'traco' : 'foto'}`;
-    destino.innerHTML = origem.innerHTML;
     $('tela-cheia').style.setProperty('--seg', getComputedStyle($('tela-sessao')).getPropertyValue('--seg'));
     $('tela-cheia').hidden = false;
+    if (Palco3D.visivel) {
+      // o boneco 3D é um só: sai da prancha e vem pra cá, e continua mexendo com a contagem
+      destino.className = 'tela-cheia-img tresd';
+      Palco3D.telaCheia(true);
+    } else {
+      destino.className = `tela-cheia-img ${origem.classList.contains('traco') ? 'traco' : 'foto'}`;
+      destino.innerHTML = origem.innerHTML;
+    }
     this.aberta = true;
   },
 
   fechar() {
+    if (Palco3D.naTelaCheia) Palco3D.telaCheia(false); // o boneco volta pra prancha
     $('tela-cheia').hidden = true;
     $('tela-cheia-img').innerHTML = '';
     this.aberta = false;
@@ -881,8 +911,10 @@ const TelaCheia = {
 };
 
 aoIniciar.push(() => {
-  $('card').addEventListener('click', () => TelaCheia.abrir());
-  $('tela-cheia').addEventListener('click', () => TelaCheia.fechar());
+  Palco3D.iniciar();
+  // girar o boneco arrastando não conta como toque
+  $('card').addEventListener('click', () => { if (!Palco3D.engoleClique()) TelaCheia.abrir(); });
+  $('tela-cheia').addEventListener('click', () => { if (!Palco3D.engoleClique()) TelaCheia.fechar(); });
 });
 
 const Ponto = {
@@ -943,9 +975,10 @@ const Motor = {
         : fase === 'sai' ? 1 - 0.38 * suave(p)
         : 0.62;
       const faltam = Math.max(0, c.valor - n);
+      // p: quanto da fase já passou, de 0 a 1 (é o que move o boneco 3D)
       return {
         escala, anel: t / total, numero: faltam, rotulo: faltam === 1 ? 'respiração' : 'respirações',
-        deixa: DEIXAS[fase], fase, ciclo: n, restante: total - t, fim: t >= total
+        deixa: DEIXAS[fase], fase, p, ciclo: n, restante: total - t, fim: t >= total
       };
     }
 
@@ -959,7 +992,7 @@ const Motor = {
       const faltam = Math.max(0, c.valor - n);
       return {
         escala, anel: t / total, numero: faltam, rotulo: faltam === 1 ? 'vez' : 'vezes',
-        deixa: '', vez: n, restante: total - t, fim: t >= total
+        deixa: '', vez: n, p, restante: total - t, fim: t >= total
       };
     }
 
@@ -1014,7 +1047,7 @@ const Render = {
       $('contador').hidden = false;
       $('figura-seg').innerHTML = '';
       Ponto.mostrar(false);
-      Ilustracao.mostrar(ex.id);
+      Ilustracao.mostrar(ex.id, seg.id);
     }
     this.botaoTocar();
   },
@@ -1224,6 +1257,8 @@ const Sessao = {
     Render.ultimaFalta = null;
     // deixas e aterrar ficam na memória a sessão inteira
     Fala.preparar(Falas.idsDeixas().concat(['pausa-aterrar', 'pausa-aterrar-meio', 'pausa-aterrar-fim']), true);
+    // se a rota tem exercício com boneco 3D, já pede o 3D: quando chegar a vez dele, está pronto
+    if (this.rota.passos.some((passo) => passo.tipo === 'exercicio' && Palco3D.tem(passo.exercicio.id))) Palco3D.carregar();
     const achado = chaveInicial ? this.rota.passos.findIndex((passo) => Rota.chavePasso(passo) === chaveInicial) : 0;
     this.irPara(Math.max(0, achado));
     this.ligarRelogio();
@@ -1264,9 +1299,12 @@ const Sessao = {
     this.marcas = { fase: null, vez: -1, lado: 1, tiques: {}, meio: false, lados: false, som: false, ultima: false, ficarFim: false };
     Fala.parar();
     Retomar.guardar(this);
+    // a tela cheia mostrava o passo anterior: fecha
+    if (TelaCheia.aberta) TelaCheia.fechar();
 
     const ex = this.passo.exercicio;
     if (ex && ex.escurecer) {
+      Ilustracao.esconder(); // o Ficar não tem prancha: o boneco 3D descansa
       Ficar.iniciar(this.passo);
     } else {
       Ficar.parar();
@@ -1428,6 +1466,7 @@ const Sessao = {
     if (!this.pausado && !this.falando) this.eventos(estado, t);
     if (!(this.passo.exercicio && this.passo.exercicio.escurecer)) {
       Render.aplicar(estado);
+      Palco3D.quadro(this.passo, estado, t);
       // a fala do exercício também conta como tempo andado
       const audio = this.passo.tipo === 'exercicio' ? Rota.duracaoAudioExercicio(this.passo) : 0;
       const dentro = this.falando ? Math.min(Fala.decorrido(), audio) : audio + t;
