@@ -1369,11 +1369,21 @@ const Sessao = {
     else this.terminar();
   },
 
-  // como num tocador: volta ao começo do passo; se já está no começo, vai pro anterior
+  // segundos já andados no passo atual: a fala do exercício conta, as pausas não
+  andado() {
+    if (!this.passo) return 0;
+    const audio = this.passo.tipo === 'exercicio' ? Rota.duracaoAudioExercicio(this.passo) : 0;
+    return this.falando ? Math.min(Fala.decorrido(), audio) : audio + this.tempo();
+  },
+
+  /* como num tocador: nos 3 primeiros segundos do passo, vai pro passo anterior;
+     depois disso, volta ao começo do passo. Dois toques seguidos sempre voltam um passo.
+     A fala do exercício conta nesses 3 segundos: antes, com a voz ligada, o botão só
+     recomeçava a fala e nunca voltava de exercício. */
   anterior() {
     if (!this.ativa) return;
-    if (this.tempo() > 3 || this.falando || this.indice === 0) this.irPara(this.indice);
-    else this.irPara(this.indice - 1);
+    if (this.indice > 0 && this.andado() <= 3) this.irPara(this.indice - 1);
+    else this.irPara(this.indice);
   },
 
   pausar() {
@@ -1468,9 +1478,7 @@ const Sessao = {
       Render.aplicar(estado);
       Palco3D.quadro(this.passo, estado, t);
       // a fala do exercício também conta como tempo andado
-      const audio = this.passo.tipo === 'exercicio' ? Rota.duracaoAudioExercicio(this.passo) : 0;
-      const dentro = this.falando ? Math.min(Fala.decorrido(), audio) : audio + t;
-      const decorrido = this.antesDoPasso + Math.min(dentro, this.duracaoPasso);
+      const decorrido = this.antesDoPasso + Math.min(this.andado(), this.duracaoPasso);
       Coluna.avancar(this.passo.parte, decorrido);
       Render.falta(this.rota.duracao - decorrido);
     }
