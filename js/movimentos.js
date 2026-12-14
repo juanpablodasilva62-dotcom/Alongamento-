@@ -1,10 +1,10 @@
 /* =========================================================
    Alongamento — movimentos.js
 
-   O que o boneco 3D faz em cada exercício. SÓ MOVIMENTO: os textos,
-   os tempos e a contagem continuam em rotina.js, e o relógio é o da
-   sessão (app.js). Exercício que não está aqui mostra a imagem de
-   sempre (img/<id>.webp ou img/<id>.svg).
+   O que a pessoa em 3D (boneco.js) faz em cada exercício. SÓ MOVIMENTO:
+   os textos, os tempos e a contagem continuam em rotina.js, e o relógio
+   é o da sessão (app.js). Exercício que não está aqui mostra a imagem
+   de sempre (img/<id>.webp ou img/<id>.svg).
 
    Cada exercício:
      vista        de onde a câmera olha: { az, el, dist, alvo: [x, y, z] }
@@ -29,12 +29,15 @@ const Movimentos = (() => {
   // o nível do ar (0 a 1) em cada fase, como a aura do app
   const ar = (f) => (f.fase === 'entra' ? suave(f.p) : f.fase === 'sai' ? 1 - suave(f.p) : 0);
 
-  /* ---------- de onde olhar ---------- */
+  /* ---------- de onde olhar ----------
+     Cada vista mostra só o pedaço do corpo que importa no exercício, o maior que couber.
+     modo 'retrato': de cima, com o rosto de frente (ver boneco.js). */
   const VISTAS = {
-    corpoInclinado: { az: -0.42, el: 0.4, dist: 3.95, alvo: [0.5, 0.13, 0] },
-    quadrilDeLado: { az: -0.14, el: 0.1, dist: 3.3, alvo: [0.66, 0.2, 0] },
-    troncoDeLado: { az: -0.2, el: 0.16, dist: 2.5, alvo: [0.19, 0.17, 0] },
-    rostoDeLado: { az: 0, el: 0.22, dist: 1.4, alvo: [-0.16, 0.14, 0] },
+    corpoInclinado: { az: -0.42, el: 0.36, dist: 3.9, alvo: [0.5, 0.2, 0] },
+    cabecaAosJoelhos: { az: -0.36, el: 0.36, dist: 3.15, alvo: [0.25, 0.17, 0] },
+    quadrilDeLado: { az: -0.14, el: 0.12, dist: 3.0, alvo: [0.64, 0.2, 0] },
+    peitoECabeca: { az: -0.30, el: 0.30, dist: 2.3, alvo: [0.10, 0.15, 0] },
+    rostoDeFrente: { modo: 'retrato', az: 0.30, el: 0.22, dist: 1.26, alvo: [-0.18, 0.13, 0.045] },
     rostoETeto: { az: 0.06, el: 0.05, dist: 2.6, alvo: [-0.15, 0.41, 0] }
   };
 
@@ -56,7 +59,7 @@ const Movimentos = (() => {
   const EXERCICIOS = {
     // a barriga sobe antes do peito e cai primeiro
     'barriga-primeiro': {
-      vista: VISTAS.corpoInclinado,
+      vista: VISTAS.cabecaAosJoelhos,
       quadro(f) {
         let b = 0, pt = 0;
         if (f.fase === 'entra') { b = suave(f.p / 0.62); pt = suave((f.p - 0.38) / 0.62); }
@@ -99,7 +102,7 @@ const Movimentos = (() => {
 
     // boca entreaberta; a cada saída de ar o queixo cai um pouco mais
     'mandibula-pesada': {
-      vista: VISTAS.rostoDeLado,
+      vista: VISTAS.rostoDeFrente,
       quadro(f) {
         let cai = 1;
         if (f.fase === 'entra') cai = f.ciclo === 0 ? 0 : 1 - suave(f.p);
@@ -110,7 +113,7 @@ const Movimentos = (() => {
 
     // solta o ar com um suspiro e o peito afunda; espera lá embaixo; o ar entra sozinho
     'soltar-o-ar-todo': {
-      vista: VISTAS.troncoDeLado,
+      vista: VISTAS.peitoECabeca,
       quadro(f) {
         const FUNDO = -1.5, CHEIO = 2.6;   // o peito, de afundado a cheio
         let peito = FUNDO, suspiro = 0;
