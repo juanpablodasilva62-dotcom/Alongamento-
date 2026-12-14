@@ -16,6 +16,7 @@
 const Palco3D = (() => {
   const CHAVE_GIROU = 'alongamento.girou';
   const QUADRO_MS = 30;          // desenha umas 30 vezes por segundo: o movimento é lento e a bateria agradece
+  const INICIO = { fase: 'entra', p: 0, ciclo: 0, vez: 0, t: 0 };   // o instante zero de qualquer contagem
 
   let carga = null;              // Promise<boolean>: o three.js chegou?
   let semWebGL = false;          // o aparelho não abriu 3D: não tenta de novo
@@ -89,6 +90,8 @@ const Palco3D = (() => {
     }
     ultimoInstante = '';
     sujo = true;
+    // já desenha o começo do exercício, pra prancha não mostrar por um instante o boneco do exercício anterior
+    if (mudou && boneco.ajustar()) desenhar(INICIO);
     return true;
   }
 
@@ -126,10 +129,18 @@ const Palco3D = (() => {
     }
   }
 
+  // põe o boneco no instante f do movimento e desenha
+  function desenhar(f) {
+    const q = atual.quadro(f);
+    boneco.pose(q.pose);
+    boneco.cena(q.cena);
+    sujo = boneco.desenhar();
+  }
+
   /* um quadro: chamado pelo relógio da sessão a cada volta.
      estado é o que o Motor calculou pro instante t (em s) do passo. */
   function quadro(passo, estado, t) {
-    if (!visivel || !boneco || !atual || !passo || passo.tipo !== 'exercicio') return;
+    if (!visivel || !boneco || !atual || !passo || passo.tipo !== 'exercicio' || document.hidden) return;
     const agora = performance.now();
     if (!puxando && agora - ultimoDesenho < QUADRO_MS) return;
 
@@ -146,10 +157,7 @@ const Palco3D = (() => {
     ultimoDesenho = agora;
 
     if (!boneco.ajustar()) return;   // a prancha ainda não tem tamanho
-    const q = atual.quadro(f);
-    boneco.pose(q.pose);
-    boneco.cena(q.cena);
-    sujo = boneco.desenhar();
+    desenhar(f);
   }
 
   /* tela cheia: o mesmo boneco muda de lugar, pra não desenhar dois */
