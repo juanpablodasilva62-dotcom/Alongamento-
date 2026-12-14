@@ -3,10 +3,12 @@
    Guarda os arquivos do app pra instalar na tela inicial e abrir
    sem internet. Quando mudar qualquer arquivo (textos, desenhos,
    código), troca o número da VERSAO pra forçar a atualização.
-   As fontes ficam em fontes/, dentro do app: nada vem de fora.
+   As fontes ficam em fontes/ e o motor 3D em js/, dentro do app:
+   nada vem de fora. Imagem nova em img/ (.webp) entra na lista
+   ARQUIVOS, senão ela não aparece sem internet.
    ========================================================= */
 
-const VERSAO = 'alongamento-v4';
+const VERSAO = 'alongamento-v5';
 // áudios num cache à parte: não somem quando a VERSAO muda (são ~7 MB)
 const AUDIO = 'alongamento-audio-v1';
 
@@ -19,6 +21,10 @@ const ARQUIVOS = [
   './js/app.js',
   './js/falas.js',
   './js/checkin.js',
+  './js/boneco.js',
+  './js/movimentos.js',
+  './js/palco3d.js',
+  './js/three.module.min.js',
   './js/inicio.js',
   './audio/falas.json',
   './fontes/zen-maru-gothic-500.woff2',
@@ -32,8 +38,10 @@ const ARQUIVOS = [
   './img/abrir-o-peito.svg',
   './img/alcancar.svg',
   './img/arregalar-e-soltar.svg',
+  './img/arregalar-e-soltar.webp',
   './img/aterrar.svg',
   './img/barriga-mole.svg',
+  './img/barriga-mole.webp',
   './img/barriga-primeiro.svg',
   './img/bascula.svg',
   './img/base-do-cranio.svg',
@@ -62,10 +70,13 @@ const ARQUIVOS = [
   './img/ponte.svg',
   './img/rotacao-lenta.svg',
   './img/seguir-o-ponto.svg',
+  './img/seguir-o-ponto.webp',
   './img/soltar-o-ar-todo.svg',
   './img/soltar-o-ar.svg',
+  './img/soltar-o-ar.webp',
   './img/sugar-e-soltar.svg',
   './img/suspiro-com-som.svg',
+  './img/suspiro-com-som.webp',
   './img/torcao-deitada.svg',
   './img/varredura.svg'
 ];
