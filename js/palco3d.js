@@ -1,7 +1,7 @@
 /* =========================================================
    Alongamento — palco3d.js
 
-   Liga o boneco 3D (boneco.js) na prancha da sessão.
+   Liga a pessoa em 3D (boneco.js) na prancha da sessão.
 
    - O three.js (js/three.module.min.js, uns 650 KB) só é carregado quando
      a sessão tem um exercício com movimento (movimentos.js).

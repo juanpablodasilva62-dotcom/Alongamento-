@@ -18,7 +18,7 @@ Na primeira vez aparece a tela "Sinais normais", que não volta mais. Dá pra re
 - **Início:** a figura deitada com os sete segmentos coloridos, as rotas Completa e Curta, a lista dos sete segmentos (Um segmento) e o botão de Ajustes no canto. A duração mostrada é calculada a partir dos dados da rotina e do ritmo de respiração escolhido nos Ajustes. Se uma sessão ficou pela metade nas últimas 12 horas, aparece o cartão **Continuar de onde parou** (o X do cartão esquece essa sessão).
 - **Antes de começar:** na Completa e na Curta: o que vai precisar e quanto tempo leva (a mesma duração da tela inicial). A toalha só aparece na Completa.
 - **Check-in:** "Quão tenso você tá agora?", de 0 a 10, antes de qualquer rota e depois do Ficar. Depois mostra "antes 7 → agora 3". Fica guardado no aparelho; os 5 últimos aparecem discretos no início.
-- **Sessão:** no topo, o X de sair, o segmento, "2 de 5" e "faltam 41 min"; na beirada esquerda, a coluna com o caminho da rota. No meio, o nome do exercício e a ilustração numa prancha branca com a aura de respiração em volta (cresce no entra, encolhe no solta, para na espera) e uma linha que contorna a prancha conforme o exercício avança. Em alguns exercícios a ilustração é o **boneco 3D**: ele faz o movimento no ritmo da contagem, para na pausa e gira quando você arrasta pro lado. Embaixo, a palavra da fase, o contador, o "como", a legenda da fala e os controles com ícone. Nas falas de abertura de cada segmento aparece a figura deitada com o segmento aceso. Tocar na imagem abre em tela cheia. "Ficou forte" fica sempre visível.
+- **Sessão:** no topo, o X de sair, o segmento, "2 de 5" e "faltam 41 min"; na beirada esquerda, a coluna com o caminho da rota. No meio, o nome do exercício e a ilustração numa prancha branca com a aura de respiração em volta (cresce no entra, encolhe no solta, para na espera) e uma linha que contorna a prancha conforme o exercício avança. Em alguns exercícios a ilustração é a **pessoa em 3D** (a mesma das imagens, desenhada com contorno): ela faz o movimento no ritmo da contagem, para na pausa e gira quando você arrasta pro lado. Embaixo, a palavra da fase, o contador, o "como", a legenda da fala e os controles com ícone. Nas falas de abertura de cada segmento aparece a figura deitada com o segmento aceso. Tocar na imagem abre em tela cheia. "Ficou forte" fica sempre visível.
 - **Sair da sessão:** o X e o voltar do aparelho abrem "Parar por aqui?", com "voltar pra sessão" ou "parar". A sessão pausa enquanto a pergunta tá aberta. Os Ajustes também abrem no meio da sessão: ela pausa e volta sozinha quando fecha.
 - **Feedback:** opcional, depois do check-in final. Doze perguntas curtas e uma tela com o resumo, pra mandar pelo WhatsApp ou copiar. Nada é enviado sozinho.
 - **Aterrar:** abre pelo "ficou forte". Pausa tudo, um minuto de guia só de expiração, depois "voltar". "Encerrar" fica visível desde o começo.
@@ -52,9 +52,9 @@ Pra trocar uma fala: salva o mp3 novo com o mesmo nome e atualiza `texto` e `dur
 | `js/falas.js` | A voz gravada: tocador, legenda, pré-carregamento e "Baixar todos os áudios". |
 | `js/checkin.js` | Antes de começar, check-in de tensão, histórico e feedback. |
 | `js/figuras.js` | Os desenhos do próprio app: ícones dos botões e a figura deitada com os sete segmentos. |
-| `js/boneco.js` | O boneco 3D: o corpo dos sete segmentos em volume, a câmera e as marcas de movimento (lâmpada, linha do olhar, aro, sopro). |
-| `js/movimentos.js` | **Só movimento:** o que o boneco 3D faz em cada exercício. Exercício que não está aqui mostra a imagem. |
-| `js/palco3d.js` | Liga o boneco na prancha da sessão: carrega o 3D, segue o relógio, gira com o dedo, tela cheia. |
+| `js/boneco.js` | A pessoa em 3D: a mesma das ilustrações (pele, cabelo escuro, camiseta azul-acinzentada), pintada chapada e com contorno. Corpo, rosto, câmera e marcas de movimento (lâmpada, linha do olhar, aro, sopro). |
+| `js/movimentos.js` | **Só movimento:** o que a pessoa em 3D faz em cada exercício, e de onde a câmera olha. Exercício que não está aqui mostra a imagem. |
+| `js/palco3d.js` | Liga a pessoa em 3D na prancha da sessão: carrega o 3D, segue o relógio, gira com o dedo, tela cheia. |
 | `js/three.module.min.js` | O motor 3D ([three.js](https://threejs.org) 0.158.0, uns 650 KB), guardado dentro do app. A licença (MIT) está em `js/three.LICENSE.txt`. |
 | `js/inicio.js` | Liga o app depois que todos os arquivos carregaram. |
 | `audio/` | As falas gravadas (`<id>.mp3`) e o `falas.json`. |
@@ -67,9 +67,11 @@ Pra trocar uma fala: salva o mp3 novo com o mesmo nome e atualiza `texto` e `dur
 
 ## Como trocar as ilustrações
 
-A prancha de cada exercício mostra, nesta ordem: o boneco 3D (se o exercício tem movimento em `js/movimentos.js`), a imagem `img/<id>.webp`, ou o traço `img/<id>.svg`.
+A prancha de cada exercício mostra, nesta ordem: a pessoa em 3D (se o exercício tem movimento em `js/movimentos.js`), a imagem `img/<id>.webp`, ou o traço `img/<id>.svg`.
 
-**Boneco 3D:** hoje em 6 exercícios: `longe-e-perto`, `mandibula-pesada`, `soltar-o-ar-todo`, `barriga-primeiro`, `bascula` e `ponte`. Pra colocar em mais um, acrescenta o exercício em `js/movimentos.js`, com a vista da câmera e a função `quadro(f)`, que devolve a pose do boneco pra cada instante da contagem (o começo do arquivo explica). Não muda texto, tempo nem contagem: isso continua em `js/rotina.js`. O boneco só é carregado quando a sessão tem um exercício com movimento. Se o aparelho não abrir 3D, o app mostra a imagem.
+**Pessoa em 3D:** hoje em 6 exercícios: `longe-e-perto`, `mandibula-pesada`, `soltar-o-ar-todo`, `barriga-primeiro`, `bascula` e `ponte`. Pra colocar em mais um, acrescenta o exercício em `js/movimentos.js`, com a vista da câmera e a função `quadro(f)`, que devolve a pose pra cada instante da contagem (o começo do arquivo explica). A vista mostra só o pedaço do corpo que importa; nos exercícios de rosto, `modo: 'retrato'` olha de cima, com o rosto de frente. Não muda texto, tempo nem contagem: isso continua em `js/rotina.js`. O 3D só é carregado quando a sessão tem um exercício com movimento. Se o aparelho não abrir 3D, o app mostra a imagem.
+
+As cores da pessoa (pele, cabelo, camiseta, calça, tapete) ficam no começo de `js/boneco.js`, em `PESSOA`, cada uma com o tom de sombra dela.
 
 **Imagens novas (`.webp`):** salva em `img/<id>.webp`, com o mesmo id do exercício. Quadrada, fundo branco (as primeiras têm 1200×1200). O app tenta o `.webp` primeiro e, se não achar, usa o `.svg`; não precisa mexer em código. Pra ela aparecer também sem internet, põe o arquivo na lista `ARQUIVOS` do `sw.js` e troca a `VERSAO`.
 
@@ -131,4 +133,4 @@ No app do GitHub ou no site: abre o arquivo, toca no lápis, edita, e faz o comm
 - **Aparelho deitado:** com o celular ou o tablet na horizontal, a prancha fica de um lado e o texto e os botões do outro. O app instalado gira junto com o aparelho.
 - **Continuar depois:** o ponto onde a sessão parou fica guardado só no aparelho, por 12 horas.
 - **Movimento:** com "reduzir movimento" ligado no aparelho, as transições somem e o Ficar escurece mais rápido. O guia de respiração continua, porque é a função do app.
-- **3D:** o boneco desenha umas 30 vezes por segundo enquanto a contagem anda e não desenha nada na pausa, pra poupar bateria. O movimento é um pouco maior que o real, pra dar pra ver na tela pequena.
+- **3D:** a pessoa é desenhada umas 30 vezes por segundo enquanto a contagem anda e nenhuma na pausa, pra poupar bateria. O movimento é um pouco maior que o real, pra dar pra ver na tela pequena. Ela não usa as luzes do three.js: cada cor tem um tom claro e um de sombra, e o contorno é a mesma forma um pouco maior, vista por dentro.
