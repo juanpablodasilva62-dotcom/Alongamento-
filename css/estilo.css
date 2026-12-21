@@ -321,7 +321,9 @@ a.btn { text-decoration: none; }
   max-width: 33ch;
 }
 
-.inicio-figura { margin: 0 0 24px; }
+.rota-completa { flex-wrap: wrap; }
+.inicio-figura { display: block; flex-basis: 100%; max-width: 300px; margin: 0 auto; }
+.tela-inicio .marca-sub { margin-bottom: 22px; }
 
 /* os segmentos da figura acendem um por um, de cima pra baixo, só ao abrir */
 .inicio-figura.entrando .corpo-seg { animation: acender 520ms var(--suave) both; animation-delay: calc(var(--i, 0) * 70ms + 120ms); }
@@ -426,28 +428,18 @@ a.btn { text-decoration: none; }
 .segmento {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr auto auto;
-  column-gap: 8px;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
   align-items: center;
   width: 100%;
   min-height: 66px;
-  padding: 11px 10px 11px 26px;
+  padding: 12px 10px 12px 12px;
   transition: background-color var(--dur) var(--suave);
 }
 
-.segmento::before {
-  content: '';
-  position: absolute;
-  left: 8px;
-  top: 5px;
-  bottom: 5px;
-  width: 6px;
-  border-radius: 3px;
-  background: var(--seg);
-}
+.segmento-corpo { display: block; width: 112px; grid-row: span 2; }
+.segmento-corpo .corpo-seg.apagado { --seg: #D5D7DE; }
 
-.segmentos li:first-child .segmento::before { top: 10px; }
-.segmentos li:last-child .segmento::before { bottom: 10px; }
 .segmentos li + li .segmento { border-top: 1px solid var(--linha); }
 
 .segmento:active { background: var(--seg-nevoa); }
@@ -469,7 +461,6 @@ a.btn { text-decoration: none; }
   white-space: nowrap;
 }
 
-.segmento .icone { width: 18px; height: 18px; color: var(--tinta-3); }
 
 /* histórico: uma linha por sessão, com os dois pontos na mesma régua */
 .historico-lista {

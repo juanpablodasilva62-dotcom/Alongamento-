@@ -80,6 +80,9 @@ const Corpo = {
       '<path class="c-membro c-pe" d="M252 111.5h19"/>'
   },
 
+  // no corpinho da lista, um ponto em cima do segmento aceso (pescoço e diafragma são finos demais)
+  marcaX: { ocular: 20, oral: 41, cervical: 56, toracico: 85, diafragmatico: 112, abdominal: 134, pelvico: 164 },
+
   // desenhado por último, por cima do tronco
   braco: '<path class="c-membro c-braco" d="M81 95l27 14 26-30"/>',
 
@@ -93,6 +96,9 @@ const Corpo = {
     const bracoAceso = !destaque || destaque === 'toracico';
     const braco = `<g class="corpo-seg corpo-braco${bracoAceso ? '' : ' apagado'}" data-seg="toracico" style="--propria:var(--cor-toracico);--i:3">${this.braco}</g>`;
     return `<svg class="corpo${neutro}" viewBox="0 0 286 124" aria-hidden="true" focusable="false">` +
-      '<path class="corpo-chao" d="M4 119.5h278"/>' + partes + braco + '</svg>';
+      '<path class="corpo-chao" d="M4 119.5h278"/>' + partes + braco +
+      (opcoes && opcoes.marca && this.marcaX[destaque]
+        ? `<circle cx="${this.marcaX[destaque]}" cy="52" r="11" fill="var(--cor-${destaque})"/>` : '') +
+      '</svg>';
   }
 };

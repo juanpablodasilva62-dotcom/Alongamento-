@@ -269,6 +269,13 @@ const UIInicio = {
       botao.dataset.segmento = seg.id;
       botao.style.setProperty('--seg', seg.cor);
 
+      // o corpinho com só este segmento aceso
+      const mini = document.createElement('span');
+      mini.className = 'segmento-corpo';
+      mini.innerHTML = Corpo.svg({ destaque: seg.id, marca: true });
+      // corta o vazio de cima pra o desenho ficar maior
+      mini.firstElementChild.setAttribute('viewBox', '0 36 286 88');
+
       const texto = document.createElement('span');
       const nome = document.createElement('span');
       nome.className = 'segmento-nome';
@@ -282,11 +289,7 @@ const UIInicio = {
       duracao.className = 'segmento-duracao';
       duracao.dataset.duracaoSegmento = seg.id;
 
-      const seta = document.createElement('span');
-      seta.setAttribute('aria-hidden', 'true');
-      seta.innerHTML = Icones.svg('avancar');
-
-      botao.append(texto, duracao, seta);
+      botao.append(mini, texto, duracao);
       botao.addEventListener('click', () => Fluxo.iniciarRota('segmento', seg.id));
       li.appendChild(botao);
       lista.appendChild(li);
@@ -295,6 +298,7 @@ const UIInicio = {
     // a figura deitada: os segmentos acendem de cima pra baixo, uma vez, ao abrir
     const figura = $('inicio-figura');
     figura.innerHTML = Corpo.svg();
+    figura.firstElementChild.setAttribute('viewBox', '0 36 286 88');
     if (!reduzMovimento) {
       figura.classList.add('entrando');
       setTimeout(() => figura.classList.remove('entrando'), 1400);

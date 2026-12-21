@@ -8,7 +8,7 @@
    ARQUIVOS, senão ela não aparece sem internet.
    ========================================================= */
 
-const VERSAO = 'alongamento-v5';
+const VERSAO = 'alongamento-v6';
 // áudios num cache à parte: não somem quando a VERSAO muda (são ~7 MB)
 const AUDIO = 'alongamento-audio-v1';
 
