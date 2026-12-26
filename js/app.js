@@ -1753,7 +1753,8 @@ const Ficar = {
     else this.nivel = Math.max(alvo, this.nivel - velocidade * dt);
 
     $('ficar-escuro').style.opacity = this.nivel.toFixed(3);
-    $('tela-ficar').classList.toggle('escurecida', this.nivel > 0.45);
+    // a letra troca de escura pra clara no meio do caminho: é onde as duas se leem igual
+    $('tela-ficar').classList.toggle('escurecida', this.nivel > 0.5);
     const textoVisivel = this.aceso || this.terminado ? 1 : limitar(1 - (this.nivel - 0.5) / 0.45, 0, 1);
     $('ficar-miolo').style.opacity = textoVisivel.toFixed(3);
   },

@@ -245,9 +245,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 a.btn { text-decoration: none; }
 
-/* sobre o escuro do Ficar */
-.btn-claro.btn-texto { color: var(--chao); }
-.btn-claro.btn-tom { background: rgba(237, 239, 242, 0.16); color: var(--chao); }
+/* botões do Ficar: a tela escurece aos poucos, então a letra só clareia depois que
+   ela escureceu. Antes disso a letra é escura, senão o botão some no fundo claro */
+.btn-claro { transition: opacity var(--dur) var(--suave), transform 120ms var(--suave), background-color var(--dur) var(--suave), color var(--dur) var(--suave); }
+.btn-claro.btn-texto { color: var(--tinta); }
+.tela-ficar.escurecida .btn-claro.btn-texto { color: var(--chao); }
+.tela-ficar.escurecida .btn-claro.btn-tom { background: rgba(237, 239, 242, 0.16); color: var(--chao); }
 
 .pe-coluna {
   display: flex;
@@ -920,9 +923,13 @@ a.btn { text-decoration: none; }
 
 .tela-ficar.escurecida .sobre,
 .tela-ficar.escurecida .titulo,
-.tela-ficar.escurecida .texto-grande {
+.tela-ficar.escurecida .texto-grande,
+.tela-ficar.escurecida .legenda {
   color: var(--chao);
 }
+
+/* no escuro a legenda vai inteira: apagada, não dava pra ler */
+.tela-ficar.escurecida .legenda { opacity: 1; }
 
 /* ---------- antes de começar ---------- */
 
