@@ -42,9 +42,6 @@
     </header>
     <p class="marca-sub">Rotina reichiana de alongamento e respiração. Deitado no chão, de costas, joelhos dobrados.</p>
 
-    <!-- a figura deitada com os sete segmentos: desenhada por js/figuras.js -->
-    <div class="inicio-figura" id="inicio-figura" aria-hidden="true"></div>
-
     <!-- só aparece quando uma sessão ficou pela metade -->
     <div class="retomar cor" id="retomar" hidden>
       <button type="button" class="retomar-ir" id="btn-retomar">
@@ -65,6 +62,8 @@
         </span>
         <span class="rota-duracao" data-duracao="completa"></span>
         <span class="rota-ir" data-icone="tocar"></span>
+        <!-- o corpo inteiro aceso = todos os segmentos (desenhado por js/figuras.js) -->
+        <span class="inicio-figura" id="inicio-figura" aria-hidden="true"></span>
       </button>
       <button type="button" class="rota rota-curta" data-rota="curta">
         <span class="rota-texto">

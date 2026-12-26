@@ -35,3 +35,11 @@ App de alongamento e respiração baseado nos 7 segmentos de Reich. HTML, CSS e 
 - O boneco 3D segue o relógio da sessão (`Sessao.atualizar` chama `Palco3D.quadro`): nada de animação rodando solta. Movimento novo: conferir a pose em vários instantes da contagem, girar, abrir a tela cheia e pausar.
 - Mudou arquivo do app (HTML, CSS, JS ou SVG): sobe a `VERSAO` no `sw.js`. Trocou um mp3: muda o nome do cache `AUDIO` no `sw.js`.
 - Falar com o Juan em português simples e direto: ele não é programador e usa só celular e tablet.
+
+## Design
+- Isto é app de uso, não página de venda: clareza primeiro. Uma marca própria só (aqui: o corpo e as cores dos 7 segmentos); controles continuam comuns.
+- O que o Juan pedir ou desenhar vale mais que estas regras. Não redesenhar o que já existe sem ele pedir.
+- Evitar: rótulo pequeno em cima de título, barra colorida na lateral de caixa, caixa dentro de caixa, várias caixas iguais como layout, degradê em texto, brilho colorido, emoji como ícone.
+- No máximo 4 opções por decisão; lista maior vem agrupada (exceção: os 7 segmentos).
+- Botão principal ao alcance do polegar; toque de 44 px ou mais. Prever vazio, carregando e erro.
+- Antes de dar como pronto: fotografar a 360 px, listar até 3 problemas como quem não fez a tela e perguntar "outro app poderia usar essa tela igualzinha?".
